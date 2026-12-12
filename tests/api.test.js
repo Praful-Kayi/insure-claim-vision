@@ -167,7 +167,7 @@ test('full workflow: create → assess → authority check → decision → audi
   // Decision: a route, a recommended amount and an authority requirement.
   assert.ok(a.decision.route);
   assert.ok(a.decision.recommendedAmount > 0);
-  assert.ok(a.decision.minRole);
+  assert.ok(a.decision.authorityRequired, 'decision must state the authority it needs');
 
   // A low-authority adjuster cannot sign off a senior/SIU route.
   const detail = await api(`/api/claims/${claimId}`);
