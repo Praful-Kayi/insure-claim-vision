@@ -36,32 +36,63 @@ export default function NewClaim({ navigate }) {
     notes: '',
   });
   const [photo, setPhoto] = useState(null);
+  const [gate, setGate] = useState(null);
+  const [gateBusy, setGateBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [progress, setProgress] = useState('');
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
+  /**
+   * Ask the model whether this frame is a photograph of a vehicle part. Nothing else may
+   * enter the damage pipeline, so the claim cannot be submitted until this passes.
+   */
+  const runGate = async (decoded) => {
+    setGateBusy(true);
+    setGate(null);
+    try {
+      const res = await api.validatePhoto({
+        width: decoded.image.width,
+        height: decoded.image.height,
+        data: toBase64(decoded.image.data),
+      });
+      setGate(res.validation);
+    } catch (err) {
+      setGate({ accepted: false, reasons: [err.message], checks: [] });
+    } finally {
+      setGateBusy(false);
+    }
+  };
+
   const attachFile = async (file) => {
     setError(null);
     try {
       const decoded = await fileToPixels(file);
       setPhoto({ ...decoded, source: 'upload' });
+      await runGate(decoded);
     } catch (err) {
       setError(err.message);
     }
   };
 
-  const attachDemo = () => {
+  const attachDemo = async () => {
     setError(null);
     const decoded = demoPhoto(form.view, Math.floor(Math.random() * 9000) + 11);
     setPhoto({ ...decoded, source: 'demo' });
+    await runGate(decoded);
+  };
+
+  const clearPhoto = () => {
+    setPhoto(null);
+    setGate(null);
   };
 
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    let claimId = null;
     try {
       setProgress('Creating claim…');
       const created = await api.createClaim({
@@ -82,14 +113,22 @@ export default function NewClaim({ navigate }) {
         view: form.view,
         notes: form.notes,
       });
-      const claimId = created.claim.id;
+      const claimIdCreated = created.claim.id;
+      claimId = claimIdCreated;
 
       if (photo) {
         setProgress('Running damage detection, cost estimation and fraud screening…');
-        await api.assess(claimId, { width: photo.image.width, height: photo.image.height, data: toBase64(photo.image.data) }, form.view);
+        await api.assess(claimIdCreated, { width: photo.image.width, height: photo.image.height, data: toBase64(photo.image.data) }, form.view);
       }
-      navigate(`/claims/${claimId}`);
+      navigate(`/claims/${claimIdCreated}`);
     } catch (err) {
+      if (err.code === 'not_vehicle_photo') {
+        setGate({ accepted: false, reasons: err.details?.reasons || [err.message], checks: err.details?.checks || [] });
+        setError('The model rejected this photo because it does not show a vehicle part. Attach a photo of the car.');
+        setBusy(false);
+        setProgress('');
+        return;
+      }
       setError(err.message);
       setBusy(false);
       setProgress('');
@@ -201,7 +240,34 @@ export default function NewClaim({ navigate }) {
                   <span className="small faint">
                     {photo.source === 'demo' ? 'Synthetic demo photo' : photo.name}
                   </span>
-                  <button type="button" className="btn sm ghost" onClick={() => setPhoto(null)}>Remove</button>
+                  <button type="button" className="btn sm ghost" onClick={clearPhoto}>Remove</button>
+                </div>
+
+                <div data-testid="photo-gate">
+                  {gateBusy && (
+                    <div className="row small muted" style={{ gap: 8 }}>
+                      <span className="spinner" /> Checking the photo shows a vehicle part…
+                    </div>
+                  )}
+                  {!gateBusy && gate?.accepted && (
+                    <Alert tone="ok">
+                      Accepted — vehicle photo confirmed (confidence {(gate.score * 100).toFixed(0)}%).
+                      {gate.summary ? ` ${gate.summary}` : ''}
+                    </Alert>
+                  )}
+                  {!gateBusy && gate && !gate.accepted && (
+                    <div className="stack" style={{ gap: 8 }}>
+                      <Alert tone="error">
+                        Rejected — this does not look like a photo of a car part, so it cannot be assessed.
+                      </Alert>
+                      <ul className="gate-reasons">
+                        {(gate.reasons || []).map((reason) => (
+                          <li key={reason}>{reason}</li>
+                        ))}
+                      </ul>
+                      <span className="help">Only photographs of a vehicle body or part are accepted.</span>
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (
@@ -238,10 +304,20 @@ export default function NewClaim({ navigate }) {
                 Submitting registers the claim and, if a photo is attached, runs the full pipeline: damage
                 localisation → severity grading → repair pricing → fraud screening → routing recommendation.
               </p>
-              <button className="btn primary" type="submit" disabled={busy || !photo}>
-                {busy ? progress || 'Working…' : 'Create claim & assess'}
+              <button className="btn primary" type="submit" disabled={busy || !photo || !gate?.accepted}>
+                {busy
+                  ? progress || 'Working…'
+                  : !photo
+                    ? 'Attach a photo to continue'
+                    : gate && !gate.accepted
+                      ? 'Photo rejected — attach a vehicle photo'
+                      : gateBusy
+                        ? 'Checking photo…'
+                        : 'Create claim & assess'}
               </button>
-              {!photo && <span className="help">Attach a photo to run the assessment now, or create the claim and assess it later.</span>}
+              {photo && !gate && !gateBusy && (
+                <span className="help">Attach the photo to run the vehicle check.</span>
+              )}
             </div>
           </Card>
         </div>
