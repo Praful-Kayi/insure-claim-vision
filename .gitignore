@@ -1,0 +1,10 @@
+node_modules
+dist
+data/store.json
+__pycache__/
+*.pyc
+ml/.venv/
+ml/artifacts/*.pt
+ml/artifacts/*.pkl
+ml/data/
+.env
