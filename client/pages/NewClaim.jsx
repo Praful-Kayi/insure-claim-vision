@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { api } from '../lib/api.js';
 import { demoPhoto, fileToPixels, toBase64 } from '../lib/image.js';
 import { Alert, Card } from '../components/ui.jsx';
+import PhotoOverlay from '../components/PhotoOverlay.jsx';
+import { analyzeDamage } from '../../shared/inference/vision.js';
 
 const VIEWS = [
   { value: 'front', label: 'Front three-quarter' },
@@ -41,6 +43,20 @@ export default function NewClaim({ navigate }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [progress, setProgress] = useState('');
+
+  /**
+   * The moment the gate accepts the frame, run the detector locally so the damaged part is
+   * highlighted on the photo itself — the adjuster sees the evidence before submitting.
+   */
+  const preview = useMemo(() => {
+    if (!photo || !gate?.accepted) return null;
+    try {
+      const analysis = analyzeDamage(photo.image, { view: form.view });
+      return analysis.regions?.length ? analysis : null;
+    } catch {
+      return null;
+    }
+  }, [photo, gate, form.view]);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -233,9 +249,24 @@ export default function NewClaim({ navigate }) {
 
             {photo ? (
               <div className="stack">
-                <div className="photo-stage">
-                  <img src={photo.preview} alt="Attached claim photo" />
-                </div>
+                {preview ? (
+                  <PhotoOverlay
+                    src={photo.preview}
+                    regions={preview.regions}
+                    heatmap={preview.heatmap}
+                    highlight
+                    showBoxes={false}
+                  />
+                ) : (
+                  <div className="photo-stage">
+                    <img src={photo.preview} alt="Attached claim photo" />
+                  </div>
+                )}
+                {preview && (
+                  <span className="small" style={{ color: 'var(--accent)' }}>
+                    Damaged area highlighted — {preview.summary || `${preview.regions.length} region(s) detected`}
+                  </span>
+                )}
                 <div className="row between">
                   <span className="small faint">
                     {photo.source === 'demo' ? 'Synthetic demo photo' : photo.name}
