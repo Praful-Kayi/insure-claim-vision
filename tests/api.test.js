@@ -112,7 +112,7 @@ test('model card exposes thresholds used for explanations', async () => {
   assert.equal(status, 200);
   assert.ok(json.fraud.features.length >= 10);
   assert.ok(json.detector.severityThresholds.severe > json.detector.severityThresholds.moderate);
-  assert.ok(json.parts.catalogue.length >= 12);
+  assert.ok(Object.keys(json.parts.catalogue).length >= 12);
 });
 
 test('full workflow: create → assess → authority check → decision → audit chain', async () => {
@@ -151,8 +151,7 @@ test('full workflow: create → assess → authority check → decision → audi
   assert.ok(a.cost.lines.length >= 1);
   assert.ok(a.cost.totals.total > 0);
   const lineSum = a.cost.lines.reduce((s, l) => s + l.amount, 0);
-  assert.ok(Math.abs(lineSum - a.cost.lines.reduce((s, l) => s + l.amount, 0)) < 0.01);
-  assert.ok(a.cost.totals.total >= lineSum);
+  assert.ok(a.cost.totals.total >= lineSum, 'total must cover the priced lines');
 
   // Fraud: probability plus explanations that reconcile exactly to the log-odds.
   assert.ok(a.fraud.score >= 0 && a.fraud.score <= 1);
