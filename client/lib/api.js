@@ -22,6 +22,8 @@ async function request(path, { method = 'GET', body, signal } = {}) {
 
 export const api = {
   me: () => request('/api/me'),
+  updateProfile: (patch) => request('/api/me', { method: 'PATCH', body: patch }),
+  changePin: (currentPin, newPin) => request('/api/me/pin', { method: 'POST', body: { currentPin, newPin } }),
   login: (email, pin) => request('/api/auth/login', { method: 'POST', body: { email, pin } }),
   logout: () => request('/api/auth/logout', { method: 'POST' }),
   adjusters: () => request('/api/adjusters'),
@@ -31,6 +33,8 @@ export const api = {
     return request(`/api/claims${qs ? `?${qs}` : ''}`);
   },
   claim: (id) => request(`/api/claims/${id}`),
+  /** Gate check: is this frame a photograph of a vehicle part? */
+  validatePhoto: (image) => request('/api/photo/validate', { method: 'POST', body: { image } }),
   createClaim: (claim) => request('/api/claims', { method: 'POST', body: claim }),
   assess: (id, image, view, preview) =>
     request(`/api/claims/${id}/assess`, { method: 'POST', body: { image, view, preview } }),
