@@ -14,14 +14,17 @@ import { ARTIFACT } from '../shared/artifact.js';
 import { isDuplicate } from '../shared/inference/phash.js';
 import {
   ROUTE_AUTHORITY,
+  ROLE_LABELS,
   canHandleRoute,
   clearCookie,
   createSessionToken,
+  hashPin,
   requireUser,
   sessionCookie,
   sessionSecret,
   verifyPin,
 } from './auth.js';
+import { validateVehiclePhoto } from '../shared/inference/vehicle.js';
 import { historyFor, newId } from './store.js';
 
 const MAX_IMAGE_SIDE = 1600;
@@ -85,6 +88,19 @@ function decodeImage(image) {
   return { width, height, data: new Uint8Array(bytes) };
 }
 
+/** The adjuster fields the client may see. Never includes the salt or PIN hash. */
+const publicUser = (u) => ({
+  id: u.id,
+  name: u.name,
+  email: u.email,
+  role: u.role,
+  roleLabel: ROLE_LABELS[u.role] || u.role,
+  team: u.team || '',
+  title: u.title || ROLE_LABELS[u.role] || '',
+  phone: u.phone || '',
+  updatedAt: u.updatedAt || null,
+});
+
 export function createApi({ store, logger }) {
   const app = express();
   const secret = sessionSecret();
@@ -145,7 +161,7 @@ export function createApi({ store, logger }) {
     const token = createSessionToken({ id: user.id, name: user.name, role: user.role }, secret);
     res.setHeader('set-cookie', sessionCookie(token, { secure: req.secure || req.headers['x-forwarded-proto'] === 'https' }));
     await store.appendAudit({ id: newId('aud'), action: 'auth.login', actorId: user.id, actorName: user.name, detail: { role: user.role } });
-    res.json({ user: { id: user.id, name: user.name, email: user.email, role: user.role, team: user.team } });
+    res.json({ user: publicUser(user) });
   });
 
   app.post('/api/auth/logout', (req, res) => {
@@ -153,8 +169,118 @@ export function createApi({ store, logger }) {
     res.json({ ok: true });
   });
 
-  app.get('/api/me', requireUser(secret), (req, res) => {
-    res.json({ user: { id: req.user.sub, name: req.user.name, role: req.user.role } });
+  app.get('/api/me', requireUser(secret), async (req, res) => {
+    const record = await store.getAdjuster(req.user.sub);
+    if (!record) return res.status(401).json({ error: 'unauthenticated', message: 'Sign in to continue.' });
+    // Activity is derived from the audit trail, so the profile never diverges from the record.
+    const events = await store.listAudit({ limit: 200 });
+    const mine = events.filter((e) => e.actorId === record.id);
+    const decisions = mine.filter((e) => String(e.action).startsWith('decision.'));
+    res.json({
+      user: publicUser(record),
+      authority: ROUTE_AUTHORITY[record.role] || [],
+      authorityLevels: ROUTE_AUTHORITY,
+      stats: {
+        assessments: mine.filter((e) => e.action === 'assessment.created').length,
+        decisions: decisions.length,
+        approvals: decisions.filter((e) => e.action === 'decision.approve').length,
+        overrides: decisions.filter((e) => e.action === 'decision.override').length,
+        referrals: decisions.filter((e) => e.action === 'decision.refer' || e.action === 'decision.reject').length,
+      },
+      recentActivity: mine.slice(0, 12).map((e) => ({
+        id: e.id,
+        action: e.action,
+        claimId: e.claimId || null,
+        at: e.at,
+        detail: e.detail || null,
+      })),
+    });
+  });
+
+  app.patch('/api/me', requireUser(secret), async (req, res) => {
+    const record = await store.getAdjuster(req.user.sub);
+    if (!record) return res.status(401).json({ error: 'unauthenticated', message: 'Sign in to continue.' });
+
+    const body = req.body || {};
+    const patch = {};
+    if (body.name !== undefined) patch.name = str(body.name, { field: 'name', max: 80, min: 2 });
+    if (body.title !== undefined) patch.title = str(body.title, { field: 'title', max: 80, required: false, min: 2 });
+    if (body.team !== undefined) patch.team = str(body.team, { field: 'team', max: 80, required: false, min: 2 });
+    if (body.phone !== undefined) {
+      const phone = str(body.phone, { field: 'phone', max: 30, required: false });
+      if (phone && !/^[+()\d\s-]{6,30}$/.test(phone)) {
+        fail(400, 'validation_error', 'phone must be a dialable number (digits, spaces, +, -, brackets).');
+      }
+      patch.phone = phone;
+    }
+    if (!Object.keys(patch).length) fail(400, 'validation_error', 'Nothing to update.');
+
+    const updated = await store.updateAdjuster(record.id, patch);
+    if (!updated) fail(404, 'not_found', 'Adjuster not found.');
+
+    // Re-issue the session so the header and any audit entry use the new name immediately.
+    const token = createSessionToken({ id: updated.id, name: updated.name, role: updated.role }, secret);
+    res.setHeader('set-cookie', sessionCookie(token, { secure: req.secure || req.headers['x-forwarded-proto'] === 'https' }));
+    await store.appendAudit({
+      id: newId('aud'),
+      action: 'profile.updated',
+      actorId: updated.id,
+      actorName: updated.name,
+      detail: { fields: Object.keys(patch) },
+    });
+    logger.info('profile_updated', { userId: updated.id, fields: Object.keys(patch) });
+    res.json({ user: publicUser(updated) });
+  });
+
+  app.post('/api/me/pin', requireUser(secret), async (req, res) => {
+    const record = await store.getAdjuster(req.user.sub);
+    if (!record) return res.status(401).json({ error: 'unauthenticated', message: 'Sign in to continue.' });
+
+    const currentPin = str(req.body?.currentPin, { field: 'current PIN', max: 32 });
+    const newPin = str(req.body?.newPin, { field: 'new PIN', max: 32 });
+    if (!/^\d{4,8}$/.test(newPin)) fail(400, 'validation_error', 'New PIN must be 4 to 8 digits.');
+    if (newPin === currentPin) fail(400, 'validation_error', 'New PIN must differ from the current PIN.');
+
+    const full = await store.findAdjusterByEmail(record.email);
+    if (!full || !verifyPin(currentPin, { salt: full.salt, hash: full.pinHash })) {
+      await store.appendAudit({
+        id: newId('aud'),
+        action: 'auth.pin_change_failed',
+        actorId: record.id,
+        actorName: record.name,
+        detail: { reason: 'current_pin_mismatch' },
+      });
+      return res.status(403).json({ error: 'invalid_credentials', message: 'Current PIN is incorrect.' });
+    }
+
+    const { salt, hash } = hashPin(newPin);
+    await store.setAdjusterPin(record.id, { salt, pinHash: hash });
+    await store.appendAudit({
+      id: newId('aud'),
+      action: 'profile.pin_changed',
+      actorId: record.id,
+      actorName: record.name,
+      detail: { digits: newPin.length },
+    });
+    logger.info('pin_changed', { userId: record.id });
+    res.json({ ok: true, message: 'PIN updated. Use the new PIN the next time you sign in.' });
+  });
+
+  /* ---------------------------------------------------------------- photo gate */
+
+  // Pre-flight check used by the upload form: the same gate the assessment route enforces,
+  // so the adjuster learns why a photo is unusable before a claim is submitted.
+  app.post('/api/photo/validate', requireUser(secret), (req, res) => {
+    const image = decodeImage(req.body?.image);
+    const validation = validateVehiclePhoto(image);
+    logger.info('photo_gate', {
+      requestId: req.id,
+      userId: req.user.sub,
+      accepted: validation.accepted,
+      score: validation.score,
+      reasons: validation.reasons.map((r) => r.code),
+    });
+    res.json({ validation });
   });
 
   app.get('/api/adjusters', async (_req, res) => {
@@ -273,6 +399,40 @@ export function createApi({ store, logger }) {
 
     const image = decodeImage(req.body?.image);
     const view = VIEWS.has(req.body?.view) ? req.body.view : claim.view;
+
+    // Gate: only a photograph of a vehicle part may enter the damage pipeline. A rejected
+    // image is recorded in the audit trail but never produces an assessment.
+    const gate = validateVehiclePhoto(image);
+    if (!gate.accepted) {
+      await store.appendAudit({
+        id: newId('aud'),
+        action: 'assessment.rejected_photo',
+        claimId: claim.id,
+        actorId: req.user.sub,
+        actorName: req.user.name,
+        detail: {
+          gateVersion: gate.gateVersion,
+          score: gate.score,
+          reasons: gate.reasons.map((r) => r.code),
+        },
+      });
+      logger.info('assessment_rejected_photo', {
+        claimId: claim.id,
+        reasons: gate.reasons.map((r) => r.code),
+        score: gate.score,
+      });
+      return res.status(422).json({
+        error: 'not_vehicle_photo',
+        message: `This image was not accepted as a vehicle photo. ${gate.summary}`,
+        details: {
+          reasons: gate.reasons,
+          checks: gate.checks,
+          score: gate.score,
+          threshold: gate.threshold,
+          gateVersion: gate.gateVersion,
+        },
+      });
+    }
     // A downscaled JPEG preview travels with the assessment so the adjuster always sees the
     // exact photo the model scored, even after a page reload. Validated and size-capped.
     const preview = req.body?.preview;
@@ -299,6 +459,7 @@ export function createApi({ store, logger }) {
       createdBy: { id: req.user.sub, name: req.user.name },
       photoHash: preHash.hash,
       photoPreview,
+      photoGate: { accepted: true, score: gate.score, gateVersion: gate.gateVersion },
       duplicatePhotoOf: duplicate?.reference || null,
       history,
     };
