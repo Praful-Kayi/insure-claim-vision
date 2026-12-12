@@ -88,6 +88,11 @@ CREATE TABLE IF NOT EXISTS audit_events (
 CREATE INDEX IF NOT EXISTS audit_claim_idx ON audit_events (claim_id, seq DESC);
 CREATE INDEX IF NOT EXISTS audit_action_idx ON audit_events (action);
 
+CREATE TABLE IF NOT EXISTS counters (
+  key   TEXT PRIMARY KEY,
+  value BIGINT NOT NULL DEFAULT 0
+);
+
 -- Analytics views ------------------------------------------------------------------
 
 CREATE OR REPLACE VIEW damage_items AS
