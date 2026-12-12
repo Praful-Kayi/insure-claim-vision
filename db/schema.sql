@@ -14,11 +14,19 @@ CREATE TABLE IF NOT EXISTS adjusters (
   email       TEXT NOT NULL UNIQUE,
   role        TEXT NOT NULL CHECK (role IN ('adjuster', 'senior', 'siu')),
   team        TEXT,
+  title       TEXT,
+  phone       TEXT,
   salt        TEXT NOT NULL,
   pin_hash    TEXT NOT NULL,
   active      BOOLEAN NOT NULL DEFAULT TRUE,
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Self-service profile editing (PATCH /api/me) and PIN rotation (POST /api/me/pin).
+ALTER TABLE adjusters ADD COLUMN IF NOT EXISTS title TEXT;
+ALTER TABLE adjusters ADD COLUMN IF NOT EXISTS phone TEXT;
+ALTER TABLE adjusters ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
 
 CREATE TABLE IF NOT EXISTS claims (
   id             TEXT PRIMARY KEY,
