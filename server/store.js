@@ -81,6 +81,27 @@ class JsonStore {
     return rest.id ? rest : null;
   }
 
+  /** Update the editable profile fields of an adjuster; returns the public record. */
+  async updateAdjuster(id, patch) {
+    const user = this.data.adjusters.find((u) => u.id === id);
+    if (!user) return null;
+    Object.assign(user, patch, { updatedAt: new Date().toISOString() });
+    await this.persist();
+    const { salt, pinHash, ...rest } = user;
+    return rest;
+  }
+
+  /** Replace the derived PIN (salt + scrypt hash). The plaintext PIN is never stored. */
+  async setAdjusterPin(id, { salt, pinHash }) {
+    const user = this.data.adjusters.find((u) => u.id === id);
+    if (!user) return null;
+    user.salt = salt;
+    user.pinHash = pinHash;
+    user.updatedAt = new Date().toISOString();
+    await this.persist();
+    return true;
+  }
+
   async listClaims({ status, q } = {}) {
     let rows = [...this.data.claims];
     if (status && status !== 'all') rows = rows.filter((c) => c.status === status);
