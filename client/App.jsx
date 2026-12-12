@@ -85,11 +85,13 @@ export default function App() {
     );
   }
 
+  // `/claims/new` is the create form, not a claim id — match the id route only otherwise.
   const detail = path.match(/^\/claims\/([^/]+)$/);
-  const activeHref = detail ? '/claims' : path;
+  const claimId = detail && detail[1] !== 'new' ? detail[1] : null;
+  const activeHref = claimId ? '/claims' : path;
 
   let page;
-  if (detail) page = <ClaimDetail id={detail[1]} navigate={navigate} user={user} />;
+  if (claimId) page = <ClaimDetail id={claimId} navigate={navigate} user={user} />;
   else if (path === '/claims/new') page = <NewClaim navigate={navigate} />;
   else if (path === '/insights') page = <Insights navigate={navigate} />;
   else if (path === '/audit') page = <AuditPage />;
