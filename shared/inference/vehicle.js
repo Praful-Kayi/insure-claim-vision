@@ -265,18 +265,29 @@ function computeFeatures(image) {
   const personScore = clamp01((skinBlobFraction - 0.10) / 0.20);
   // A page, receipt or screenshot: a large near-white field with no colour, few mid-tones and
   // no specular highlights. A white car keeps shading and reflections, so it escapes.
-  const documentScore =
+  const paperField =
     clamp01((whiteFraction - 0.42) / 0.28) *
     (1 - clamp01(meanSat / 0.10)) *
     (1 - clamp01(midtoneFraction / 0.30)) *
     (1 - clamp01(glossFraction / 0.012));
+  // Text on paper: a big colourless white field broken up by many thin edges and, crucially,
+  // no specular highlight anywhere — paint reflects light, paper does not.
+  const textOnPaper =
+    clamp01((whiteFraction - 0.50) / 0.20) *
+    (1 - clamp01(meanSat / 0.06)) *
+    (1 - clamp01(glossFraction / 0.02)) *
+    clamp01((edgeDensity - 0.04) / 0.10);
+  const documentScore = Math.max(paperField, textOnPaper);
   // Scenery: bright sky band above textured ground, with no vehicle structure in frame.
+  // The panel and dark-trim terms keep a real car in frame — even a distant or partly
+  // cropped one — from being mistaken for a landscape.
   const landscapeScore =
-    clamp01((skyRatio - 0.5) / 0.4) *
-    clamp01((topFlatRatio - 0.45) / 0.35) *
-    clamp01((bottomEdgeRatio - 0.18) / 0.3) *
-    (1 - clamp01(darkFraction / 0.08)) *
-    (1 - clamp01(panelFraction / 0.20));
+    clamp01((skyRatio - 0.35) / 0.4) *
+    clamp01((topFlatRatio - 0.4) / 0.35) *
+    clamp01((bottomEdgeRatio - 0.15) / 0.3) *
+    (1 - clamp01(panelFraction / 0.15)) *
+    (1 - clamp01(darkFraction / 0.06)) *
+    (1 - clamp01(glossFraction / 0.03));
   // Blank frame or single-colour wall.
   const flatScore = lumStd < 0.012 && edgeDensity < 0.015 ? 1 : 0;
 
@@ -377,7 +388,7 @@ export function validateVehiclePhoto(image, { threshold = 0.30 } = {}) {
     {
       id: 'not_landscape',
       label: 'Not a landscape or scenery shot',
-      passed: features.landscapeScore < 0.5,
+      passed: features.landscapeScore < 0.4,
       detail: `Sky/ground separation score ${features.landscapeScore.toFixed(2)}.`,
     },
     {
@@ -422,7 +433,10 @@ export function validateVehiclePhoto(image, { threshold = 0.30 } = {}) {
       darkFraction: round3(features.darkFraction),
       skyFraction: round3(features.skyFraction),
       meanSaturation: round3(features.meanSat),
+      midtoneFraction: round3(features.midtoneFraction),
       brightnessSpread: round3(features.lumStd),
+      documentScore: round3(features.documentScore),
+      landscapeScore: round3(features.landscapeScore),
       hueCount: features.hueCount,
       vehicleEvidence: round3(features.vehicleEvidence),
     },
