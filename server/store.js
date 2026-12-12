@@ -224,10 +224,10 @@ export function verifyChain(events) {
   for (const event of events) {
     seq += 1;
     const expected = auditHash(prevHash, seq, event);
-    if (event.seq !== seq || event.prevHash !== prevHash || hash !== expected) {
+    if (event.seq !== seq || event.prevHash !== prevHash || event.hash !== expected) {
       return { valid: false, brokenAtSeq: event.seq, length: events.length };
     }
-    prevHash = hash;
+    prevHash = event.hash;
   }
   return { valid: true, length: events.length, head: prevHash };
 }
