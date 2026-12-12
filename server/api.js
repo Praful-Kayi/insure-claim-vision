@@ -272,6 +272,13 @@ export function createApi({ store, logger }) {
 
     const image = decodeImage(req.body?.image);
     const view = VIEWS.has(req.body?.view) ? req.body.view : claim.view;
+    // A downscaled JPEG preview travels with the assessment so the adjuster always sees the
+    // exact photo the model scored, even after a page reload. Validated and size-capped.
+    const preview = req.body?.preview;
+    const photoPreview =
+      typeof preview === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(preview) && preview.length <= 900000
+        ? preview
+        : null;
 
     const history = await historyFor(store, claim);
     const preHash = (await import('../shared/inference/phash.js')).averageHash(image);
@@ -290,6 +297,7 @@ export function createApi({ store, logger }) {
       createdAt: new Date().toISOString(),
       createdBy: { id: req.user.sub, name: req.user.name },
       photoHash: preHash.hash,
+      photoPreview,
       duplicatePhotoOf: duplicate?.reference || null,
       history,
     };
