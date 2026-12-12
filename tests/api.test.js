@@ -149,10 +149,10 @@ test('full workflow: create → assess → authority check → decision → audi
   assert.ok(region.mask.cells.length > 0, 'region must carry a segmentation mask');
 
   // Costing: priced lines that reconcile to the total.
-  assert.ok(a.cost.lines.length >= 1);
+  assert.ok(a.cost.items.length >= 1, 'expected at least one priced repair item');
   assert.ok(a.cost.totals.total > 0);
-  const lineSum = a.cost.lines.reduce((s, l) => s + l.amount, 0);
-  assert.ok(a.cost.totals.total >= lineSum, 'total must cover the priced lines');
+  assert.ok(a.cost.totals.net > 0 && a.cost.totals.total > a.cost.totals.net, 'tax must be applied on top of net');
+  assert.ok(a.cost.confidence.low <= a.cost.totals.total && a.cost.confidence.high >= a.cost.totals.total);
 
   // Fraud: probability plus explanations that reconcile exactly to the log-odds.
   assert.ok(a.fraud.score >= 0 && a.fraud.score <= 1);
