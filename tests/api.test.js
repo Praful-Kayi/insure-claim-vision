@@ -16,33 +16,9 @@ let base;
 let cookie;
 
 /** Builds a synthetic "car panel with a damaged area" RGBA image. */
-function damagedImage(width = 240, height = 160) {
-  const data = new Uint8Array(width * height * 4);
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const i = (y * width + x) * 4;
-      // Smooth painted panel: vertical gradient of a metallic blue.
-      data[i] = 40 + Math.round((y / height) * 25);
-      data[i + 1] = 70 + Math.round((y / height) * 30);
-      data[i + 2] = 120 + Math.round((y / height) * 40);
-      data[i + 3] = 255;
-    }
-  }
-  // Damage patch: high-contrast speckle plus a bright scratch line (front-left area).
-  const px0 = Math.round(width * 0.12);
-  const py0 = Math.round(height * 0.45);
-  const px1 = Math.round(width * 0.34);
-  const py1 = Math.round(height * 0.72);
-  for (let y = py0; y < py1; y += 1) {
-    for (let x = px0; x < px1; x += 1) {
-      const i = (y * width + x) * 4;
-      const speckle = ((x * 7 + y * 13) % 2) * 120;
-      data[i] = Math.min(255, 150 + speckle);
-      data[i + 1] = Math.min(255, 145 + speckle);
-      data[i + 2] = Math.min(255, 140 + speckle);
-    }
-  }
-  return { width, height, data: Buffer.from(data).toString('base64') };
+/** Gate-accepted vehicle photo: painted panel, gloss and a scuffed damage patch. */
+function damagedImage(width = 320, height = 240) {
+  return carPanelImage(width, height);
 }
 
 const api = async (path, { method = 'GET', body, auth = true } = {}) => {
