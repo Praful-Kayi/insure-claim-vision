@@ -117,7 +117,11 @@ def contributions(z: Mapping[str, float], coefficients=None) -> dict[str, float]
 
 
 def logit_to_probability(logit: float) -> float:
-    return 1.0 / (1.0 + math.exp(-logit))
+    """Numerically stable sigmoid; never overflows for extreme log-odds."""
+    if logit >= 0:
+        return 1.0 / (1.0 + math.exp(-logit))
+    exp = math.exp(logit)
+    return exp / (1.0 + exp)
 
 
 def score_claim(claim: Mapping, model_estimate: float | None = None, coefficients=None, base_logit: float = BASE_LOGIT) -> dict:
