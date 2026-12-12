@@ -327,7 +327,7 @@ export function analyzeDamage(image, options = {}) {
 
   const totalCells = cells.cols * cells.rows;
   const regions = comps
-    .map((comp) => {
+    .map((comp, regionIndex) => {
       let sum = 0;
       let peak = 0;
       let roughSum = 0;
@@ -352,7 +352,7 @@ export function analyzeDamage(image, options = {}) {
         return (y - comp.minY) * maskCols + (x - comp.minX);
       });
       return {
-        id: `dmg-${regions.length + 1}`,
+        id: `dmg-${regionIndex + 1}`,
         part: assigned.part,
         partLabel: artifact.parts.labels[assigned.part] || assigned.part,
         partConfidence: Number(assigned.score.toFixed(3)),
