@@ -6,8 +6,7 @@ import NewClaim from './pages/NewClaim.jsx';
 import ClaimDetail from './pages/ClaimDetail.jsx';
 import Insights from './pages/Insights.jsx';
 import AuditPage from './pages/AuditPage.jsx';
-import ModelPage from './pages/ModelPage.jsx';
-import Glossary from './pages/Glossary.jsx';
+import Profile from './pages/Profile.jsx';
 
 function useRoute() {
   const [path, setPath] = useState(() => window.location.pathname);
@@ -29,8 +28,7 @@ const NAV = [
   { href: '/claims/new', label: 'New claim', icon: '＋' },
   { href: '/insights', label: 'Portfolio insights', icon: '◔' },
   { href: '/audit', label: 'Audit trail', icon: '⛓' },
-  { href: '/model', label: 'Model & thresholds', icon: '◈' },
-  { href: '/glossary', label: 'Glossary', icon: '≡' },
+  { href: '/profile', label: 'My profile', icon: '☰' },
 ];
 
 export default function App() {
@@ -95,8 +93,7 @@ export default function App() {
   else if (path === '/claims/new') page = <NewClaim navigate={navigate} />;
   else if (path === '/insights') page = <Insights navigate={navigate} />;
   else if (path === '/audit') page = <AuditPage />;
-  else if (path === '/model') page = <ModelPage model={model} />;
-  else if (path === '/glossary') page = <Glossary />;
+  else if (path === '/profile') page = <Profile user={user} onUserChange={setUser} />;
   else page = <Queue navigate={navigate} />;
 
   return (
@@ -133,13 +130,18 @@ export default function App() {
               <div>Artifact-driven inference · {model.store}</div>
             </div>
           )}
-          <div className="user-chip">
+          <a
+            className="user-chip"
+            href="/profile"
+            onClick={(e) => { e.preventDefault(); navigate('/profile'); }}
+            title="Edit my profile"
+          >
             <span className="avatar">{(user.name || 'A').split(' ').map((p) => p[0]).slice(0, 2).join('')}</span>
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 12.5, fontWeight: 600 }}>{user.name}</div>
-              <small>{user.roleLabel} · {user.team}</small>
+              <small>{user.roleLabel || user.role} · {user.team}</small>
             </div>
-          </div>
+          </a>
           <button type="button" className="btn sm ghost" onClick={onLogout}>Sign out</button>
         </div>
       </aside>
