@@ -290,8 +290,8 @@ function computeFeatures(image) {
       (1 - clamp01(glossFraction / 0.03)),
     // A large bright sky area with no painted surface, trim or reflection below it. This does
     // not depend on cell-level texture, which downsampling can smooth away in foliage.
-    clamp01((skyFraction - 0.3) / 0.25) *
-      (1 - clamp01(panelFraction / 0.18)) *
+    clamp01((skyFraction - 0.25) / 0.15) *
+      (1 - clamp01(panelFraction / 0.25)) *
       (1 - clamp01(darkFraction / 0.06)) *
       (1 - clamp01(glossFraction / 0.03))
   );
