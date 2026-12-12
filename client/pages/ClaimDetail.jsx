@@ -27,6 +27,7 @@ export default function ClaimDetail({ id, navigate, user }) {
   const [tab, setTab] = useState('evidence');
   const [showHeat, setShowHeat] = useState(true);
   const [showBoxes, setShowBoxes] = useState(true);
+  const [highlight, setHighlight] = useState(true);
   const [activeId, setActiveId] = useState(null);
   const [assessing, setAssessing] = useState(false);
   const [notice, setNotice] = useState(null);
@@ -66,7 +67,14 @@ export default function ClaimDetail({ id, navigate, user }) {
       await load();
       setNotice({ tone: 'ok', text: 'Assessment complete — damage graded, repair priced and fraud screened.' });
     } catch (err) {
-      setError(err.message);
+      if (err.code === 'not_vehicle_photo') {
+        setNotice({
+          tone: 'error',
+          text: `Photo rejected — this does not show a vehicle part. ${(err.details?.reasons || []).join(' ') || err.message}`,
+        });
+      } else {
+        setError(err.message);
+      }
     } finally {
       setAssessing(false);
     }
@@ -195,6 +203,13 @@ export default function ClaimDetail({ id, navigate, user }) {
               hint={latest.photoHash ? `digest ${latest.photoHash.slice(0, 12)}…` : undefined}
               actions={
                 <div className="toggle-row">
+                  <button
+                    type="button"
+                    className={`chip ${highlight ? 'on' : ''}`}
+                    onClick={() => setHighlight((v) => !v)}
+                  >
+                    Highlight damage
+                  </button>
                   <button type="button" className={`chip ${showBoxes ? 'on' : ''}`} onClick={() => setShowBoxes((v) => !v)}>
                     Boxes
                   </button>
@@ -212,6 +227,7 @@ export default function ClaimDetail({ id, navigate, user }) {
                     heatmap={latest.damage.heatmap}
                     showHeat={showHeat}
                     showBoxes={showBoxes}
+                    highlight={highlight}
                     activeId={activeId}
                     onSelect={setActiveId}
                   />
