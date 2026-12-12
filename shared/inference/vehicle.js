@@ -395,7 +395,7 @@ export function validateVehiclePhoto(image, { threshold = 0.30 } = {}) {
     {
       id: 'not_landscape',
       label: 'Not a landscape or scenery shot',
-      passed: features.landscapeScore < 0.4,
+      passed: features.landscapeScore < 0.25,
       detail: `Sky/ground separation score ${features.landscapeScore.toFixed(2)}.`,
     },
     {
