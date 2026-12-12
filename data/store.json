@@ -686,6 +686,30 @@
       "createdBy": "adj_maya",
       "createdAt": "2026-12-12T10:31:27.348Z",
       "updatedAt": "2026-12-12T10:31:27.348Z"
+    },
+    {
+      "id": "clm_a642f9c5f7b9051e",
+      "reference": "MCV-2026-0027",
+      "policyholder": "X",
+      "policyNumber": "P1",
+      "vehicle": {
+        "make": "A",
+        "model": "B",
+        "year": 2020,
+        "registration": "",
+        "colour": ""
+      },
+      "incidentAt": "2026-12-12T10:31:36.696Z",
+      "reportedAt": "2026-12-12T10:31:36.705Z",
+      "repairer": "",
+      "location": "",
+      "channel": "mobile_app",
+      "view": "front",
+      "status": "awaiting_assessment",
+      "notes": "",
+      "createdBy": "adj_maya",
+      "createdAt": "2026-12-12T10:31:36.705Z",
+      "updatedAt": "2026-12-12T10:31:36.705Z"
     }
   ],
   "assessments": [
@@ -14227,6 +14251,34 @@
       },
       "at": "2026-12-12T10:31:27.353Z",
       "hash": "3dc8aafd93aac5d1c65796ca9264baf8205137717a9142d052986f5793e49963"
+    },
+    {
+      "seq": 59,
+      "prevHash": "3dc8aafd93aac5d1c65796ca9264baf8205137717a9142d052986f5793e49963",
+      "id": "aud_b410ef93da6e70d4",
+      "action": "auth.login",
+      "actorId": "adj_maya",
+      "actorName": "Maya Okafor",
+      "detail": {
+        "role": "adjuster"
+      },
+      "at": "2026-12-12T10:31:36.663Z",
+      "hash": "51839eb9a5ec711d3946696b9863f6173ca0019f2f1f3324fd0210c5b3dd429f"
+    },
+    {
+      "seq": 60,
+      "prevHash": "51839eb9a5ec711d3946696b9863f6173ca0019f2f1f3324fd0210c5b3dd429f",
+      "id": "aud_95635ec7d7c1eea2",
+      "action": "claim.created",
+      "claimId": "clm_a642f9c5f7b9051e",
+      "actorId": "adj_maya",
+      "actorName": "Maya Okafor",
+      "detail": {
+        "reference": "MCV-2026-0027",
+        "claimedAmount": null
+      },
+      "at": "2026-12-12T10:31:36.710Z",
+      "hash": "91f8f53e44a7eb97726c019e5f2bdfc9a4c7915c9e6c7f5d0ee5852bcd5749aa"
     }
   ],
   "adjusters": [
@@ -14265,6 +14317,6 @@
     }
   ],
   "counters": {
-    "claim_reference": 26
+    "claim_reference": 27
   }
 }
