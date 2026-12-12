@@ -134,7 +134,14 @@ export default function NewClaim({ navigate }) {
 
       if (photo) {
         setProgress('Running damage detection, cost estimation and fraud screening…');
-        await api.assess(claimIdCreated, { width: photo.image.width, height: photo.image.height, data: toBase64(photo.image.data) }, form.view);
+        // The downscaled preview travels with the assessment so the claim page can keep
+        // showing the exact photo the model scored — with the damage highlight on it.
+        await api.assess(
+          claimIdCreated,
+          { width: photo.image.width, height: photo.image.height, data: toBase64(photo.image.data) },
+          form.view,
+          photo.preview,
+        );
       }
       navigate(`/claims/${claimIdCreated}`);
     } catch (err) {
