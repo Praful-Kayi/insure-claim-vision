@@ -326,6 +326,15 @@ export function validateVehiclePhoto(image, { threshold = 0.55 } = {}) {
       detail: `Specular highlights ${(features.glossFraction * 100).toFixed(1)}%, mean saturation ${(features.meanSat * 100).toFixed(1)}%.`,
     },
     {
+      // A vehicle always carries seams, trim, glass, lamps or damage edges. A frame with no
+      // edges, no specular highlights and no dark trim is a smooth surface — sky, sea or wall.
+      id: 'has_structure',
+      label: 'Vehicle structure, trim or glass detected',
+      passed:
+        features.edgeDensity >= 0.06 || features.glossFraction >= 0.02 || features.darkFraction >= 0.10,
+      detail: `Edge density ${(features.edgeDensity * 100).toFixed(1)}%, specular ${(features.glossFraction * 100).toFixed(1)}%, dark trim ${(features.darkFraction * 100).toFixed(1)}%.`,
+    },
+    {
       id: 'vehicle_score',
       label: 'Overall vehicle evidence',
       passed: features.score >= threshold,
