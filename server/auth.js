@@ -45,9 +45,9 @@ export function verifyPin(pin, { salt, hash }) {
  */
 export function seedAdjusters() {
   const people = [
-    { id: 'adj_maya', name: 'Maya Okafor', email: 'adjuster@insureclaim.io', role: 'adjuster', team: 'Motor Fast Track', pin: '4242' },
-    { id: 'adj_daniel', name: 'Daniel Reyes', email: 'senior@insureclaim.io', role: 'senior', team: 'Motor Complex', pin: '5151' },
-    { id: 'adj_priya', name: 'Priya Nair', email: 'siu@insureclaim.io', role: 'siu', team: 'Special Investigations', pin: '7373' },
+    { id: 'adj_maya', name: 'Maya Okafor', email: 'adjuster@insureclaim.io', role: 'adjuster', team: 'Motor Fast Track', title: 'Motor Claims Adjuster', phone: '+44 20 7946 0812', pin: '4242' },
+    { id: 'adj_daniel', name: 'Daniel Reyes', email: 'senior@insureclaim.io', role: 'senior', team: 'Motor Complex', title: 'Senior Adjuster — Complex Motor', phone: '+44 20 7946 0913', pin: '5151' },
+    { id: 'adj_priya', name: 'Priya Nair', email: 'siu@insureclaim.io', role: 'siu', team: 'Special Investigations', title: 'SIU Investigator', phone: '+44 20 7946 0744', pin: '7373' },
   ];
   return people.map(({ pin, ...person }) => {
     const { salt, hash } = hashPin(pin);
