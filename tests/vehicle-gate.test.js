@@ -89,7 +89,9 @@ function scenery(w = 320, h = 240) {
     for (let x = 0; x < w; x += 1) {
       if (y < Math.round(h * 0.3)) setPx(img, x, y, 135, 206, 235);
       else {
-        const v = rand();
+        // Foliage as clumps, so the texture survives downsampling the way real leaves do.
+        const clump = ((Math.floor(x / 8) * 73856093) ^ (Math.floor(y / 8) * 19349663)) >>> 0;
+        const v = (clump % 1000) / 1000;
         setPx(img, x, y, Math.round(20 + v * 90), Math.round(90 + v * 120), Math.round(25 + v * 60));
       }
     }
