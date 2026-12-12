@@ -32,32 +32,22 @@ const frames = [
   ['wrong:blank wall', flatWall(), false],
 ];
 
-const pct = (v) => `${(v * 100).toFixed(1)}%`;
 let failures = 0;
 
 for (const [label, image, shouldAccept] of frames) {
   const result = validateVehiclePhoto(image);
   const ok = result.accepted === shouldAccept;
   if (!ok) failures += 1;
-  const f = result.features;
+  const features = Object.entries(result.features)
+    .filter(([, value]) => typeof value === 'number')
+    .map(([key, value]) => `${key}=${value >= 1 ? value : value.toFixed(3)}`)
+    .join(' ');
   console.log(
     `${ok ? 'ok  ' : 'FAIL'} ${label.padEnd(22)} accepted=${String(result.accepted).padEnd(5)} ` +
-      `score=${result.score.toFixed(2)} ` +
-      `panel=${pct(f.panelFraction)} gloss=${pct(f.glossFraction)} dark=${pct(f.darkFraction)} ` +
-      `edge=${pct(f.edgeDensity)} sat=${f.meanSat.toFixed(3)} skinBlob=${pct(f.skinBlobFraction)} ` +
-      `white=${pct(f.whiteFraction)} mid=${pct(f.midtoneFraction)} hueBins=${f.hueCount}`
+      `score=${result.score.toFixed(3)} threshold=${result.threshold}`
   );
-  const docs = {
-    person: f.personScore,
-    document: f.documentScore,
-    landscape: f.landscapeScore,
-    flat: f.flatScore,
-  };
-  console.log(
-    `     scores: person=${docs.person.toFixed(2)} document=${docs.document.toFixed(2)} ` +
-      `landscape=${docs.landscape.toFixed(2)} flat=${docs.flat.toFixed(2)} ` +
-      `sky=${pct(f.skyFraction)}`
-  );
+  console.log(`     ${features}`);
+  console.log(`     ${result.summary}`);
   if (result.reasons.length) {
     console.log(`     reasons: ${result.reasons.map((r) => `${r.code} (${r.detail})`).join('; ')}`);
   }
