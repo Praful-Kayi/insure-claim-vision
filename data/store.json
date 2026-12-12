@@ -1,0 +1,277 @@
+{
+  "claims": [
+    {
+      "id": "clm_de96abe26777d241",
+      "reference": "MCV-2026-0001",
+      "status": "awaiting_assessment",
+      "channel": "mobile_app",
+      "priorFraudFlags": 0,
+      "policyholder": "Amara Whitfield",
+      "policyNumber": "POL-88214",
+      "vehicle": {
+        "make": "Volkswagen",
+        "model": "Golf",
+        "year": 2019,
+        "registration": "LM19 KRT",
+        "colour": "Deep blue"
+      },
+      "incidentAt": "2026-12-10T08:15:00.000Z",
+      "reportedAt": "2026-12-10T09:15:00.000Z",
+      "claimedAmount": 740,
+      "repairer": "Northgate Bodyshop",
+      "location": "M4 motorway, Reading",
+      "view": "rear",
+      "notes": "Rear-ended at low speed in traffic. Bumper scuffed, boot lid slightly misaligned.",
+      "createdBy": "system_seed",
+      "createdAt": "2026-12-12T10:26:20.826Z",
+      "updatedAt": "2026-12-12T10:26:20.826Z"
+    },
+    {
+      "id": "clm_0b81bc41457f6c57",
+      "reference": "MCV-2026-0002",
+      "status": "awaiting_assessment",
+      "channel": "web_form",
+      "priorFraudFlags": 1,
+      "policyholder": "Idris Bello",
+      "policyNumber": "POL-77410",
+      "vehicle": {
+        "make": "BMW",
+        "model": "3 Series",
+        "year": 2017,
+        "registration": "YB17 XPD",
+        "colour": "Silver"
+      },
+      "incidentAt": "2026-12-11T02:15:00.000Z",
+      "reportedAt": "2026-12-12T23:15:00.000Z",
+      "claimedAmount": 4200,
+      "repairer": "Elite Auto Restore Ltd",
+      "location": "Unnamed car park, Birmingham",
+      "view": "front",
+      "notes": "Single-vehicle impact. Claimant reports striking a bollard; no third party details provided.",
+      "createdBy": "system_seed",
+      "createdAt": "2026-12-12T10:26:20.826Z",
+      "updatedAt": "2026-12-12T10:26:20.826Z"
+    },
+    {
+      "id": "clm_9a3078e5c1f69204",
+      "reference": "MCV-2026-0003",
+      "status": "awaiting_assessment",
+      "channel": "broker",
+      "priorFraudFlags": 0,
+      "policyholder": "Sofia Marchetti",
+      "policyNumber": "POL-40122",
+      "vehicle": {
+        "make": "Ford",
+        "model": "Focus",
+        "year": 2020,
+        "registration": "GX20 FHL",
+        "colour": "White"
+      },
+      "incidentAt": "2026-12-06T14:15:00.000Z",
+      "reportedAt": "2026-12-06T15:15:00.000Z",
+      "claimedAmount": 1250,
+      "repairer": "City Motors Repair",
+      "location": "Sainsbury car park, Leeds",
+      "view": "side",
+      "notes": "Trolley damage while parked. Photographs taken on scene.",
+      "createdBy": "system_seed",
+      "createdAt": "2026-12-12T10:26:20.826Z",
+      "updatedAt": "2026-12-12T10:26:20.826Z"
+    },
+    {
+      "id": "clm_bc81d62025b3aa50",
+      "reference": "MCV-2026-0004",
+      "status": "awaiting_assessment",
+      "channel": "broker",
+      "priorFraudFlags": 1,
+      "policyholder": "Marcus Lindqvist",
+      "policyNumber": "POL-40122",
+      "vehicle": {
+        "make": "Ford",
+        "model": "Focus",
+        "year": 2020,
+        "registration": "GX20 FHL",
+        "colour": "White"
+      },
+      "incidentAt": "2026-11-02T21:15:00.000Z",
+      "reportedAt": "2026-11-03T10:15:00.000Z",
+      "claimedAmount": 2100,
+      "repairer": "City Motors Repair",
+      "location": "Retail park, Sheffield",
+      "view": "front",
+      "notes": "Second claim on this policy in six weeks. Same repairer nominated both times.",
+      "createdBy": "system_seed",
+      "createdAt": "2026-12-12T10:26:20.826Z",
+      "updatedAt": "2026-12-12T10:26:20.826Z"
+    },
+    {
+      "id": "clm_03a9034e7b106693",
+      "reference": "MCV-2026-0005",
+      "status": "awaiting_assessment",
+      "channel": "mobile_app",
+      "priorFraudFlags": 0,
+      "policyholder": "Hannah Okonkwo",
+      "policyNumber": "POL-99031",
+      "vehicle": {
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": 2022,
+        "registration": "PL22 WDV",
+        "colour": "Grey"
+      },
+      "incidentAt": "2026-12-08T17:15:00.000Z",
+      "reportedAt": "2026-12-08T18:15:00.000Z",
+      "claimedAmount": 1900,
+      "repairer": "Dealer Approved Body Centre",
+      "location": "A40, Oxford",
+      "view": "side",
+      "notes": "Sideswiped while parked on street. Third-party insurer already contacted.",
+      "createdBy": "system_seed",
+      "createdAt": "2026-12-12T10:26:20.826Z",
+      "updatedAt": "2026-12-12T10:26:20.826Z"
+    }
+  ],
+  "assessments": [],
+  "decisions": [],
+  "audit": [
+    {
+      "seq": 1,
+      "prevHash": "genesis",
+      "id": "aud_f3d253b938ced78b",
+      "action": "claim.created",
+      "claimId": "clm_de96abe26777d241",
+      "actorId": "system_seed",
+      "actorName": "Demo seed",
+      "detail": {
+        "reference": "MCV-2026-0001",
+        "source": "demo_seed"
+      },
+      "at": "2026-12-12T10:26:20.829Z",
+      "hash": "2f2c9f662eb2f5d1270ea0a784bc668061f6e16f3a6ac1f499136603df626711"
+    },
+    {
+      "seq": 2,
+      "prevHash": "2f2c9f662eb2f5d1270ea0a784bc668061f6e16f3a6ac1f499136603df626711",
+      "id": "aud_67f25657269b75b8",
+      "action": "claim.created",
+      "claimId": "clm_0b81bc41457f6c57",
+      "actorId": "system_seed",
+      "actorName": "Demo seed",
+      "detail": {
+        "reference": "MCV-2026-0002",
+        "source": "demo_seed"
+      },
+      "at": "2026-12-12T10:26:20.831Z",
+      "hash": "d74b07e5f2177d2336d85c90074fdc3aea6cedc45ad8fa4e6e302bc0deb13bdf"
+    },
+    {
+      "seq": 3,
+      "prevHash": "d74b07e5f2177d2336d85c90074fdc3aea6cedc45ad8fa4e6e302bc0deb13bdf",
+      "id": "aud_f798383e593fe0dc",
+      "action": "claim.created",
+      "claimId": "clm_9a3078e5c1f69204",
+      "actorId": "system_seed",
+      "actorName": "Demo seed",
+      "detail": {
+        "reference": "MCV-2026-0003",
+        "source": "demo_seed"
+      },
+      "at": "2026-12-12T10:26:20.833Z",
+      "hash": "b4003ddd2806e101749f3f43a1afec9e65cff0d0232022ad9450e29b9306a064"
+    },
+    {
+      "seq": 4,
+      "prevHash": "b4003ddd2806e101749f3f43a1afec9e65cff0d0232022ad9450e29b9306a064",
+      "id": "aud_49990b53fef4d15c",
+      "action": "claim.created",
+      "claimId": "clm_bc81d62025b3aa50",
+      "actorId": "system_seed",
+      "actorName": "Demo seed",
+      "detail": {
+        "reference": "MCV-2026-0004",
+        "source": "demo_seed"
+      },
+      "at": "2026-12-12T10:26:20.836Z",
+      "hash": "3cce78160bc454315e208d705cd07d76b75f44ad8d7f0522e47c13bbc0c271a5"
+    },
+    {
+      "seq": 5,
+      "prevHash": "3cce78160bc454315e208d705cd07d76b75f44ad8d7f0522e47c13bbc0c271a5",
+      "id": "aud_ce2daa24f6f85d60",
+      "action": "claim.created",
+      "claimId": "clm_03a9034e7b106693",
+      "actorId": "system_seed",
+      "actorName": "Demo seed",
+      "detail": {
+        "reference": "MCV-2026-0005",
+        "source": "demo_seed"
+      },
+      "at": "2026-12-12T10:26:20.838Z",
+      "hash": "018e7c846214aaf8ef56f99d023884c91d03eba58c504db9d54d2ee90ee16ddd"
+    },
+    {
+      "seq": 6,
+      "prevHash": "018e7c846214aaf8ef56f99d023884c91d03eba58c504db9d54d2ee90ee16ddd",
+      "id": "aud_906b7c93a375f025",
+      "action": "auth.login_failed",
+      "actorId": null,
+      "actorName": "adjuster@insureclaim.io",
+      "detail": {
+        "email": "adjuster@insureclaim.io"
+      },
+      "at": "2026-12-12T10:26:20.963Z",
+      "hash": "ffa727e484ea2436ac323e639c8938082e02891a222019614dcf1766b6a484cc"
+    },
+    {
+      "seq": 7,
+      "prevHash": "ffa727e484ea2436ac323e639c8938082e02891a222019614dcf1766b6a484cc",
+      "id": "aud_a22fd152c67adeb5",
+      "action": "auth.login_failed",
+      "actorId": null,
+      "actorName": "adjuster@insureclaim.io",
+      "detail": {
+        "email": "adjuster@insureclaim.io"
+      },
+      "at": "2026-12-12T10:26:20.972Z",
+      "hash": "53994f7bcd03fe10655b16b1e07f15d4150e7cb34dc8af2ade8ebea0c16ee1e4"
+    }
+  ],
+  "adjusters": [
+    {
+      "id": "adj_maya",
+      "name": "Maya Okafor",
+      "email": "adjuster@insureclaim.io",
+      "role": "adjuster",
+      "team": "Motor Fast Track",
+      "salt": "9d1d19e336753a389f2349bcf45827b4",
+      "pinHash": "6775c8cb17bc4fc3d2f44377bdce27c07677de0f3a05e78e271b631c918ff84f",
+      "active": true,
+      "createdAt": "2026-12-12T10:26:20.717Z"
+    },
+    {
+      "id": "adj_daniel",
+      "name": "Daniel Reyes",
+      "email": "senior@insureclaim.io",
+      "role": "senior",
+      "team": "Motor Complex",
+      "salt": "f8b14903d82d4dca45028791848adb3f",
+      "pinHash": "f3dd3736ee714e71a7a12d3800507e1930f853de64db07a7180562c0bf87a1e6",
+      "active": true,
+      "createdAt": "2026-12-12T10:26:20.774Z"
+    },
+    {
+      "id": "adj_priya",
+      "name": "Priya Nair",
+      "email": "siu@insureclaim.io",
+      "role": "siu",
+      "team": "Special Investigations",
+      "salt": "c63a9a2351951e85ca2c3b530cfeb936",
+      "pinHash": "05598fcc15b6e38a36047fb47731da73a300f1a5b4543e90430ab0c54dedff0a",
+      "active": true,
+      "createdAt": "2026-12-12T10:26:20.824Z"
+    }
+  ],
+  "counters": {
+    "claim_reference": 5
+  }
+}
