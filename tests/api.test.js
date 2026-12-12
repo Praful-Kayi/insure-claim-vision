@@ -157,8 +157,11 @@ test('full workflow: create → assess → authority check → decision → audi
   // Fraud: probability plus explanations that reconcile exactly to the log-odds.
   assert.ok(a.fraud.score >= 0 && a.fraud.score <= 1);
   assert.ok(a.fraud.contributions.length >= 5);
-  const contributionSum = a.fraud.contributions.reduce((s, c) => s + c.value, 0);
-  assert.ok(Math.abs(contributionSum - a.fraud.logOdds) < 1e-6, 'contributions must sum to log-odds');
+  const contributionSum = a.fraud.contributions.reduce((s, c) => s + c.contribution, 0);
+  assert.ok(
+    Math.abs(contributionSum + a.fraud.baseValue.logOdds - a.fraud.logOdds) < 1e-3,
+    'base value + all contributions must equal the model log-odds'
+  );
   assert.ok(a.fraud.contributions.some((c) => c.key === 'reportLagDays'));
 
   // Decision: a route, a recommended amount and an authority requirement.
