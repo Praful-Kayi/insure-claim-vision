@@ -3,16 +3,16 @@
 # CPU-only by default so the pipeline runs on a laptop or CI runner.
 # For GPU training install torch from the CUDA index first:
 #   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
-torch==2.5.1
-torchvision==0.20.1
+torch==2.10.0               # >=2.6.0 required: CVE-2025-32434 (torch.load RCE)
+torchvision==0.25.0         # must match the torch minor release
 ultralytics==8.3.40          # YOLOv8 detector (milestone 2)
 opencv-python-headless==4.10.0.84
-Pillow==10.4.0
+Pillow==13.0.0               # >=13.0.0 required: 2026 TIFF/Ghostscript advisories
 numpy==1.26.4
 pandas==2.2.3
 scikit-learn==1.5.2          # metrics, calibration, train/test split
 xgboost==2.1.2               # fraud-screening gradient-boosted trees
-lightgbm==4.5.0              # alternative booster (same feature contract)
+lightgbm==4.6.0              # alternative booster (same feature contract)
 shap==0.46.0                 # SHAP attributions for the fraud model
 matplotlib==3.9.2            # Grad-CAM / SHAP plots for the model card
 fastapi==0.115.4             # inference service (milestone 6)
@@ -20,5 +20,5 @@ uvicorn[standard]==0.32.0
 pydantic==2.9.2
 psycopg[binary]==3.2.3       # PostgreSQL audit + assessment log
 prometheus-client==0.21.0    # /metrics
-pytest==8.3.3
+pytest==9.0.3
 httpx==0.27.2                # FastAPI TestClient
