@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useId, useMemo, useRef } from 'react';
 
 const SEVERITY_COLOUR = { minor: '#34d399', moderate: '#fbbf24', severe: '#f87171', none: '#94a3b8' };
 
@@ -26,6 +26,8 @@ function heatColour(v) {
 
 /**
  * Claim photo with model evidence drawn on top:
+ *  - `highlight`: dims everything except the accepted damage regions, so the damaged part
+ *    is the only bright area of the photo (an SVG mask cuts holes in a dark scrim)
  *  - segmentation/attention heatmap (canvas, bilinear-scaled by the browser)
  *  - detected damage bounding boxes with part + severity labels
  * Coordinates are normalised (0..1) by the API so any render size stays aligned.
@@ -36,10 +38,12 @@ export default function PhotoOverlay({
   heatmap,
   showHeat = true,
   showBoxes = true,
+  highlight = false,
   activeId,
   onSelect,
 }) {
   const heatRef = useRef(null);
+  const maskId = `spotlight-${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
 
   const heatUrl = useMemo(() => {
     if (!heatmap || !heatmap.values?.length) return null;
@@ -66,12 +70,46 @@ export default function PhotoOverlay({
 
   if (!src) return null;
 
+  // A little breathing room around each damaged area so the panel edge stays visible.
+  const pad = 1.2;
+  const spotlightOn = highlight && regions.length > 0;
+
   return (
     <div className="photo-stage">
       <img src={src} alt="Claim photo with damage assessment overlay" />
+
+      {spotlightOn && (
+        <svg
+          className="spotlight"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          data-testid="damage-spotlight"
+        >
+          <defs>
+            <mask id={maskId}>
+              <rect x="0" y="0" width="100" height="100" fill="#fff" />
+              {regions.map((r) => (
+                <rect
+                  key={r.id}
+                  x={Math.max(0, r.bbox.x * 100 - pad)}
+                  y={Math.max(0, r.bbox.y * 100 - pad)}
+                  width={Math.min(100, r.bbox.w * 100 + pad * 2)}
+                  height={Math.min(100, r.bbox.h * 100 + pad * 2)}
+                  rx="1.2"
+                  fill="#000"
+                />
+              ))}
+            </mask>
+          </defs>
+          <rect x="0" y="0" width="100" height="100" fill="rgba(4,12,22,0.66)" mask={`url(#${maskId})`} />
+        </svg>
+      )}
+
       {showHeat && heatUrl && (
         <img ref={heatRef} className="heat" alt="" aria-hidden="true" />
       )}
+
       {showBoxes && (
         <div className="boxes">
           {regions.map((region) => {
@@ -98,6 +136,13 @@ export default function PhotoOverlay({
                   pointerEvents: 'auto',
                 }}
               >
+                {spotlightOn && (
+                  <span
+                    className="focus-ring"
+                    aria-hidden="true"
+                    style={{ borderColor: colour, borderRadius: 8 }}
+                  />
+                )}
                 <span
                   style={{
                     position: 'absolute',
