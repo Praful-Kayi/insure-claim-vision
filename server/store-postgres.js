@@ -34,9 +34,9 @@ export class PostgresStore {
     if (rows[0].n === 0) {
       for (const user of seedAdjusters()) {
         await this.pool.query(
-          `INSERT INTO adjusters (id, name, email, role, team, salt, pin_hash, active, created_at)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (email) DO NOTHING`,
-          [user.id, user.name, user.email, user.role, user.team, user.salt, user.pinHash, user.active, user.createdAt]
+          `INSERT INTO adjusters (id, name, email, role, team, title, phone, salt, pin_hash, active, created_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT (email) DO NOTHING`,
+          [user.id, user.name, user.email, user.role, user.team, user.title ?? null, user.phone ?? null, user.salt, user.pinHash, user.active, user.createdAt]
         );
       }
     }
@@ -45,21 +45,61 @@ export class PostgresStore {
 
   async listAdjusters() {
     const { rows } = await this.pool.query(
-      'SELECT id, name, email, role, team, active, created_at FROM adjusters ORDER BY created_at'
+      'SELECT id, name, email, role, team, title, phone, active, created_at FROM adjusters ORDER BY created_at'
     );
-    return rows.map((r) => ({ id: r.id, name: r.name, email: r.email, role: r.role, team: r.team, active: r.active, createdAt: r.created_at }));
+    return rows.map((r) => ({ id: r.id, name: r.name, email: r.email, role: r.role, team: r.team, title: r.title, phone: r.phone, active: r.active, createdAt: r.created_at }));
   }
 
   async findAdjusterByEmail(email) {
     const { rows } = await this.pool.query('SELECT * FROM adjusters WHERE lower(email) = lower($1)', [email]);
     if (!rows.length) return null;
     const r = rows[0];
-    return { id: r.id, name: r.name, email: r.email, role: r.role, team: r.team, salt: r.salt, pinHash: r.pin_hash, active: r.active };
+    return { id: r.id, name: r.name, email: r.email, role: r.role, team: r.team, title: r.title, phone: r.phone, salt: r.salt, pinHash: r.pin_hash, active: r.active };
   }
 
   async getAdjuster(id) {
-    const { rows } = await this.pool.query('SELECT id, name, email, role, team FROM adjusters WHERE id = $1', [id]);
-    return rows[0] || null;
+    const { rows } = await this.pool.query(
+      'SELECT id, name, email, role, team, title, phone, active, updated_at FROM adjusters WHERE id = $1',
+      [id]
+    );
+    if (!rows.length) return null;
+    const r = rows[0];
+    return {
+      id: r.id,
+      name: r.name,
+      email: r.email,
+      role: r.role,
+      team: r.team,
+      title: r.title,
+      phone: r.phone,
+      active: r.active,
+      updatedAt: r.updated_at,
+    };
+  }
+
+  async updateAdjuster(id, patch) {
+    const allowed = ['name', 'title', 'team', 'phone'];
+    const sets = [];
+    const params = [id];
+    for (const key of allowed) {
+      if (patch[key] === undefined) continue;
+      params.push(patch[key]);
+      sets.push(`${key} = $${params.length}`);
+    }
+    if (!sets.length) return this.getAdjuster(id);
+    await this.pool.query(
+      `UPDATE adjusters SET ${sets.join(', ')}, updated_at = now() WHERE id = $1`,
+      params
+    );
+    return this.getAdjuster(id);
+  }
+
+  async setAdjusterPin(id, { salt, pinHash }) {
+    const { rowCount } = await this.pool.query(
+      'UPDATE adjusters SET salt = $2, pin_hash = $3, updated_at = now() WHERE id = $1',
+      [id, salt, pinHash]
+    );
+    return rowCount > 0;
   }
 
   async listClaims({ status, q } = {}) {
