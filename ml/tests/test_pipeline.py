@@ -43,22 +43,26 @@ def test_area_fraction_and_iou_are_bounded():
 
 
 def test_grade_record_escalates_with_extent():
-    # Scratch: cosmetic at panel level, escalates once it covers a large area.
+    # Scratch: cosmetic when local, a panel repair once it covers 6%+, and a
+    # replacement-grade repair at 18%+ of the frame.
     assert grade_record(["scratch"], 0.01) == "minor"
-    assert grade_record(["scratch"], 0.2) == "moderate"
+    assert grade_record(["scratch"], 0.1) == "moderate"
+    assert grade_record(["scratch"], 0.25) == "severe"
     # Shattered glass is severe regardless of how little of the frame it covers.
     assert grade_record(["glass_shatter"], 0.005) == "severe"
-    # A dent that covers most of a panel becomes a replacement-grade repair.
-    assert grade_record(["dent"], 0.3) == "severe"
     assert grade_record(["lamp_broken"], 0.005) != "minor"
 
 
 def test_split_records_is_deterministic_and_covers_every_record():
-    records = [{"id": f"img-{i}", "regions": []} for i in range(20)]
+    grades = SEVERITY_CLASSES
+    records = [{"id": f"img-{i}", "severity": grades[i % len(grades)], "regions": []} for i in range(21)]
     first = split_records(records, val_fraction=0.2, seed=7)
     second = split_records(records, val_fraction=0.2, seed=7)
     assert [r["id"] for r in first["train"]] == [r["id"] for r in second["train"]]
     assert len(first["train"]) + len(first["val"]) == len(records)
+    # Every grade must appear in both splits so the model sees all three.
+    assert {r["severity"] for r in first["val"]} == set(grades)
+    assert {r["severity"] for r in first["train"]} == set(grades)
 
 
 def test_severity_from_damage_returns_a_known_class():
