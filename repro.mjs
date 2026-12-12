@@ -1,0 +1,12 @@
+import { createServer } from './server/index.js';
+const { app } = await createServer({ seed: true });
+const srv = app.listen(0);
+await new Promise(r => srv.once('listening', r));
+const base = `http://127.0.0.1:${srv.address().port}`;
+const login = await fetch(base + '/api/auth/login', {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:'adjuster@insureclaim.io',pin:'4242'})});
+const cookie = login.headers.get('set-cookie').split(';')[0];
+const c = await (await fetch(base + '/api/claims', {method:'POST',headers:{'content-type':'application/json',cookie},body:JSON.stringify({policyholder:'X',policyNumber:'P1',vehicle:{make:'A',model:'B',year:2020},incidentAt:new Date().toISOString(),view:'front'})})).json();
+const w=120,h=80;const d=Buffer.alloc(w*h*4,100);
+const res = await fetch(`${base}/api/claims/${c.claim.id}/assess`, {method:'POST',headers:{'content-type':'application/json',cookie},body:JSON.stringify({image:{width:w,height:h,data:d.toString('base64')},view:'front'})});
+console.log('STATUS', res.status, (await res.text()).slice(0,600));
+srv.close();
