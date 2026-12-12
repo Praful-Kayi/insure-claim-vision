@@ -143,9 +143,10 @@ test('full workflow: create → assess → authority check → decision → audi
   // Vision: the injected damage must be found, graded and mapped to a real panel.
   assert.ok(a.damage.regions.length >= 1, 'expected at least one detected region');
   const region = a.damage.regions[0];
-  assert.ok(region.box.w > 0 && region.box.h > 0);
+  assert.ok(region.bbox.w > 0 && region.bbox.h > 0);
   assert.ok(['minor', 'moderate', 'severe'].includes(region.severity));
-  assert.ok(region.partKey, 'region must be assigned to a part');
+  assert.ok(region.part, 'region must be assigned to a part');
+  assert.ok(region.mask.cells.length > 0, 'region must carry a segmentation mask');
 
   // Costing: priced lines that reconcile to the total.
   assert.ok(a.cost.lines.length >= 1);
