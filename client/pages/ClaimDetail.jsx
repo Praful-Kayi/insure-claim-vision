@@ -466,15 +466,34 @@ function CostTab({ latest }) {
         <Card title="Settlement & write-off">
           <dl className="kv">
             <dt>Suggested settlement</dt>
-            <dd>{currency(cost.settlement.suggested)}</dd>
+            <dd>{currency(cost.settlement)}</dd>
             <dt>Basis</dt>
-            <dd>{cost.settlement.basis}</dd>
+            <dd>
+              {currency(cost.totals.total)} repair estimate less {currency(cost.excess)} policy excess.
+            </dd>
             <dt>Write-off risk</dt>
-            <dd>{titleCase(cost.writeOffRisk.band)} — {cost.writeOffRisk.note}</dd>
+            <dd>
+              {cost.writeOffRisk
+                ? 'Elevated — repair cost exceeds the policy repair-to-value limit.'
+                : 'Low — repair cost stays within the vehicle value.'}
+            </dd>
             <dt>Repair / value</dt>
-            <dd>{pct(cost.writeOffRisk.repairToValueRatio, 1)}</dd>
-            <dt>Labour rate</dt>
-            <dd>{money(cost.rates.labourRate)}/h · paint {money(cost.rates.paintRate)}/h · tax {pct(cost.rates.taxRate)}</dd>
+            <dd>{cost.repairToValueRatio == null ? '—' : pct(cost.repairToValueRatio, 1)}</dd>
+            {cost.claimedAmount ? (
+              <>
+                <dt>Claimant asked</dt>
+                <dd>{currency(cost.claimedAmount)}</dd>
+              </>
+            ) : null}
+            {cost.rates?.labourRate ? (
+              <>
+                <dt>Labour rate</dt>
+                <dd>
+                  {money(cost.rates.labourRate)}/h · paint {money(cost.rates.paintRate)}/h
+                  {cost.rates.taxRate ? ` · tax ${pct(cost.rates.taxRate)}` : ''}
+                </dd>
+              </>
+            ) : null}
           </dl>
         </Card>
       </div>
