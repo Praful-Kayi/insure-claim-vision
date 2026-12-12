@@ -12,7 +12,7 @@ import math
 
 import pytest
 
-from ml.config import SEVERITY_CLASSES, severity_from_damage
+from ml.config import FRAUD_BANDS, SEVERITY_CLASSES, severity_from_damage
 from ml.export_artifact import merge_artifact
 from ml.fraud_features import band_for, build_features, logit_to_probability, score_claim
 from ml.prepare_dataset import area_fraction, box_to_yolo, grade_record, iou, split_records, yolo_to_box
@@ -43,10 +43,13 @@ def test_area_fraction_and_iou_are_bounded():
 
 
 def test_grade_record_escalates_with_extent():
-    assert grade_record(["dent"], 0.01) == "minor"
-    assert grade_record(["dent"], 0.2) == "moderate"
-    assert grade_record(["dent"], 0.5) == "severe"
-    # A shattered lamp is never graded "minor" no matter how small it is.
+    # Scratch: cosmetic at panel level, escalates once it covers a large area.
+    assert grade_record(["scratch"], 0.01) == "minor"
+    assert grade_record(["scratch"], 0.2) == "moderate"
+    # Shattered glass is severe regardless of how little of the frame it covers.
+    assert grade_record(["glass_shatter"], 0.005) == "severe"
+    # A dent that covers most of a panel becomes a replacement-grade repair.
+    assert grade_record(["dent"], 0.3) == "severe"
     assert grade_record(["lamp_broken"], 0.005) != "minor"
 
 
@@ -118,7 +121,9 @@ def test_contributions_are_ranked_by_absolute_impact():
 def test_band_for_covers_the_whole_probability_range():
     assert band_for(0.0) == band_for(0.1)
     assert band_for(0.99) != band_for(0.05)
-    assert band_for(logit_to_probability(0.0)) == pytest.approx and True
+    # Every band boundary is reachable and monotonic in risk.
+    bands = [band_for(p / 100) for p in range(0, 101)]
+    assert bands == sorted(bands, key=lambda name: [b["band"] for b in FRAUD_BANDS].index(name))
 
 
 # --- Milestone 6: audit chain ----------------------------------------------------
