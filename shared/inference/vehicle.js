@@ -195,7 +195,8 @@ function computeFeatures(image) {
       if (y < topRows) {
         topCells += 1;
         if (grad[i] < 0.04) topFlat += 1;
-        const blueish = hue[i] > 185 && hue[i] < 260 && sat[i] > 0.12;
+        // Sky is bright and blue-ish. Dark, saturated blue is paint, not sky.
+        const blueish = hue[i] > 185 && hue[i] < 260 && sat[i] > 0.12 && lum[i] > 0.60;
         if (blueish || (lum[i] > 0.82 && sat[i] < 0.10)) skyish += 1;
       } else if (y >= bottomStart) {
         bottomCells += 1;
@@ -221,8 +222,13 @@ function computeFeatures(image) {
   const documentScore = clamp01((whiteFraction - 0.25) / 0.35) * (1 - clamp01(midtoneFraction / 0.35));
   // A person: skin-tone coverage plus a face-sized skin blob is not something a car photo has.
   const personScore = clamp01((skinFraction - 0.05) / 0.12);
-  // Scenery: flat sky band above a textured ground band.
-  const landscapeScore = clamp01((topFlatRatio - 0.6) / 0.3) * clamp01((skyRatio - 0.25) / 0.4) * clamp01((bottomEdgeRatio - 0.25) / 0.4);
+  // Scenery: a bright sky band above saturated, textured ground. The dark-trim term keeps
+  // car photos safe — a real body panel has glass, grille or bumper shadow in frame.
+  const landscapeScore =
+    clamp01((topFlatRatio - 0.5) / 0.3) *
+    clamp01((skyRatio - 0.5) / 0.4) *
+    clamp01((bottomEdgeRatio - 0.2) / 0.3) *
+    (1 - clamp01(darkFraction / 0.06));
   // Blank frame or single-colour wall.
   const flatScore = lumStd < 0.02 && edgeDensity < 0.02 ? 1 : 0;
   // Busy, many-hue texture with no smooth panels — crowds, foliage, patterned fabric.
