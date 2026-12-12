@@ -427,7 +427,9 @@ export function createApi({ store, logger }) {
   });
 
   app.get('/api/audit/verify', requireUser(secret), async (_req, res) => {
-    res.json(await store.verifyAuditChain());
+    const result = await store.verifyAuditChain();
+    // `ok` is the contract the dashboard reads; `valid` is the store's own wording.
+    res.json({ ok: Boolean(result.valid), ...result });
   });
 
   app.get('/api/metrics', requireUser(secret), async (_req, res) => {
