@@ -19,6 +19,24 @@ import { isDuplicate } from '../shared/inference/phash.js';
 export const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
 export const newId = (prefix) => `${prefix}_${crypto.randomBytes(8).toString('hex')}`;
 
+/**
+ * Deterministic JSON serialisation (object keys sorted recursively).
+ * Audit hashes must not depend on key insertion order, otherwise a PostgreSQL JSONB
+ * round-trip (which re-orders keys) would look like tampering.
+ */
+export function canonicalJson(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  const keys = Object.keys(value).filter((k) => value[k] !== undefined).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(value[k])}`).join(',')}}`;
+}
+
+/** Compute the audit-chain hash for an event record. */
+export function auditHash(prevHash, seq, record) {
+  const { hash, ...rest } = record;
+  return sha256(`${prevHash}|${seq}|${canonicalJson(rest)}`);
+}
+
 const EMPTY = () => ({ claims: [], assessments: [], decisions: [], audit: [], adjusters: [], counters: {} });
 
 /* ------------------------------------------------------------------ JSON driver */
@@ -136,7 +154,7 @@ class JsonStore {
       ...event,
       at: event.at || new Date().toISOString(),
     };
-    record.hash = sha256(`${record.prevHash}|${record.seq}|${JSON.stringify({ ...record, hash: undefined })}`);
+    record.hash = auditHash(record.prevHash, record.seq, record);
     this.data.audit.push(record);
     await this.persist();
     return record;
@@ -205,8 +223,7 @@ export function verifyChain(events) {
   let seq = 0;
   for (const event of events) {
     seq += 1;
-    const { hash, ...rest } = event;
-    const expected = sha256(`${prevHash}|${seq}|${JSON.stringify({ ...rest, hash: undefined })}`);
+    const expected = auditHash(prevHash, seq, event);
     if (event.seq !== seq || event.prevHash !== prevHash || hash !== expected) {
       return { valid: false, brokenAtSeq: event.seq, length: events.length };
     }
