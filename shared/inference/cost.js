@@ -178,6 +178,11 @@ export function estimateRepair({ regions, claim = {}, artifact = ARTIFACT }) {
     repairToValueRatio: repairToValueRatio ? Number(repairToValueRatio.toFixed(3)) : null,
     writeOffRisk: Boolean(repairToValueRatio && repairToValueRatio > artifact.policy.maxRepairToValueRatio),
     worstSeverity: worst,
+    rates: {
+      labourRate: artifact.cost.labourRatePerHour,
+      paintRate: artifact.cost.paintMaterialRatePerHour,
+      taxRate: artifact.cost.taxRate ?? null,
+    },
     currencyMultiplier: artifact.cost.regionMultiplier[claim.region] ?? artifact.cost.regionMultiplier.default,
     region: claim.region || 'default',
   };
