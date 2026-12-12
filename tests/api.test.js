@@ -224,3 +224,149 @@ test('metrics summarise the book', async () => {
   assert.ok(json.assessments >= 1);
   assert.ok(json.store);
 });
+
+/* ---------------------------------------------------------------------------------------
+ * Vehicle-photo gate + editable adjuster profile
+ * ------------------------------------------------------------------------------------- */
+
+function pxCanvas(w, h) {
+  return { width: w, height: h, data: new Uint8Array(w * h * 4) };
+}
+
+function pxSet(img, x, y, r, g, b) {
+  const i = (y * img.width + x) * 4;
+  img.data[i] = r;
+  img.data[i + 1] = g;
+  img.data[i + 2] = b;
+  img.data[i + 3] = 255;
+}
+
+/** Painted metallic-blue body panel with gloss and a scuffed damage patch (gate-accepted). */
+function carPanelImage(w = 320, h = 240) {
+  const img = pxCanvas(w, h);
+  for (let y = 0; y < h; y += 1) {
+    const t = y / h;
+    for (let x = 0; x < w; x += 1) {
+      pxSet(img, x, y, Math.round(38 + t * 28), Math.round(66 + t * 34), Math.round(116 + t * 44));
+    }
+  }
+  for (let y = Math.round(h * 0.18); y < Math.round(h * 0.3); y += 1) {
+    for (let x = Math.round(w * 0.2); x < Math.round(w * 0.72); x += 1) pxSet(img, x, y, 206, 219, 238);
+  }
+  for (let y = Math.round(h * 0.45); y < Math.round(h * 0.72); y += 1) {
+    for (let x = Math.round(w * 0.12); x < Math.round(w * 0.34); x += 1) {
+      const speckle = ((x * 7 + y * 13) % 2) * 120;
+      pxSet(img, x, y, Math.min(255, 150 + speckle), Math.min(255, 145 + speckle), Math.min(255, 140 + speckle));
+    }
+  }
+  return { width: w, height: h, data: Buffer.from(img.data).toString('base64') };
+}
+
+/** White page with ink lines — an invoice or screenshot, never a vehicle. */
+function documentImage(w = 320, h = 240) {
+  const img = pxCanvas(w, h);
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) pxSet(img, x, y, 252, 252, 250);
+  }
+  for (let line = 0; line < 14; line += 1) {
+    const y0 = Math.round(h * 0.07) + line * Math.round(h * 0.06);
+    for (let y = y0; y < y0 + 4; y += 1) {
+      for (let x = Math.round(w * 0.1); x < Math.round(w * 0.8); x += 1) pxSet(img, x, y, 30, 30, 34);
+    }
+  }
+  return { width: w, height: h, data: Buffer.from(img.data).toString('base64') };
+}
+
+test('photo gate accepts a vehicle part and rejects a document', async () => {
+  const car = await api('/api/photo/validate', { method: 'POST', body: { image: carPanelImage() } });
+  assert.equal(car.status, 200, JSON.stringify(car.json));
+  assert.equal(car.json.validation.accepted, true, JSON.stringify(car.json.validation.reasons));
+
+  const doc = await api('/api/photo/validate', { method: 'POST', body: { image: documentImage() } });
+  assert.equal(doc.status, 200);
+  assert.equal(doc.json.validation.accepted, false);
+  assert.ok(doc.json.validation.reasons.length > 0);
+  assert.ok(doc.json.validation.reasons.every((r) => r.code && r.detail));
+});
+
+test('assessment refuses a non-vehicle image with 422 and stores nothing', async () => {
+  const created = await api('/api/claims', {
+    method: 'POST',
+    body: {
+      policyholder: 'Gate Test',
+      policyNumber: 'POL-GATE-1',
+      vehicle: { make: 'Ford', model: 'Focus', year: 2020, registration: 'GATE123', colour: 'Silver' },
+      incidentAt: new Date(Date.now() - 3600_000).toISOString(),
+      claimedAmount: 900,
+      location: 'Gate Street 2',
+      channel: 'mobile_app',
+      view: 'front',
+    },
+  });
+  assert.equal(created.status, 201);
+  const claimId = created.json.claim.id;
+
+  const rejected = await api(`/api/claims/${claimId}/assess`, {
+    method: 'POST',
+    body: { image: documentImage(), view: 'front' },
+  });
+  assert.equal(rejected.status, 422);
+  assert.equal(rejected.json.error, 'not_vehicle_photo');
+  assert.ok(rejected.json.details.reasons.length > 0);
+
+  const detail = await api(`/api/claims/${claimId}`);
+  assert.equal(detail.status, 200);
+  assert.equal(detail.json.latest, null, 'no assessment may be stored for a rejected photo');
+
+  const accepted = await api(`/api/claims/${claimId}/assess`, {
+    method: 'POST',
+    body: { image: carPanelImage(), view: 'front' },
+  });
+  assert.equal(accepted.status, 201, JSON.stringify(accepted.json));
+  assert.ok(accepted.json.assessment.damage.regions.length >= 1);
+});
+
+test('adjuster profile is readable and editable', async () => {
+  const before = await api('/api/me');
+  assert.equal(before.status, 200);
+  assert.equal(before.json.user.email, 'adjuster@insureclaim.io');
+
+  const updated = await api('/api/me', {
+    method: 'PATCH',
+    body: {
+      name: 'Maya O. Okafor',
+      title: 'Lead Motor Adjuster',
+      team: 'Motor Fast Track',
+      phone: '+44 20 7946 0999',
+    },
+  });
+  assert.equal(updated.status, 200, JSON.stringify(updated.json));
+  assert.equal(updated.json.user.name, 'Maya O. Okafor');
+  assert.equal(updated.json.user.title, 'Lead Motor Adjuster');
+  assert.equal(updated.json.user.phone, '+44 20 7946 0999');
+
+  const persisted = await api('/api/me');
+  assert.equal(persisted.json.user.title, 'Lead Motor Adjuster');
+
+  const bad = await api('/api/me', { method: 'PATCH', body: { phone: 'not-a-phone' } });
+  assert.equal(bad.status, 400);
+  assert.equal(bad.json.error, 'validation_error');
+});
+
+test('adjuster PIN can be rotated and requires the current PIN', async () => {
+  const wrong = await api('/api/me/pin', { method: 'POST', body: { currentPin: '0000', newPin: '9876' } });
+  assert.equal(wrong.status, 403);
+
+  const changed = await api('/api/me/pin', { method: 'POST', body: { currentPin: '4242', newPin: '9876' } });
+  assert.equal(changed.status, 200, JSON.stringify(changed.json));
+
+  const login = await api('/api/auth/login', {
+    method: 'POST',
+    auth: false,
+    body: { email: 'adjuster@insureclaim.io', pin: '9876' },
+  });
+  assert.equal(login.status, 200);
+
+  // Restore the seeded PIN so the suite stays re-runnable.
+  await api('/api/me/pin', { method: 'POST', body: { currentPin: '9876', newPin: '4242' } });
+});
