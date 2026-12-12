@@ -129,6 +129,55 @@
       "createdBy": "system_seed",
       "createdAt": "2026-12-12T10:26:20.826Z",
       "updatedAt": "2026-12-12T10:26:20.826Z"
+    },
+    {
+      "id": "clm_ff367f26bccfd63e",
+      "reference": "MCV-2026-0006",
+      "policyholder": "Test Policyholder",
+      "policyNumber": "POL-TEST-1",
+      "vehicle": {
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": 2021,
+        "registration": "TEST123",
+        "colour": "Blue"
+      },
+      "incidentAt": "2026-12-12T04:27:31.415Z",
+      "reportedAt": "2026-12-12T10:27:31.423Z",
+      "claimedAmount": 1800,
+      "repairer": "",
+      "location": "Test Street 1",
+      "channel": "mobile_app",
+      "view": "front",
+      "status": "awaiting_assessment",
+      "notes": "",
+      "createdBy": "adj_maya",
+      "createdAt": "2026-12-12T10:27:31.423Z",
+      "updatedAt": "2026-12-12T10:27:31.423Z"
+    },
+    {
+      "id": "clm_7f65a78924094c50",
+      "reference": "MCV-2026-0007",
+      "policyholder": "Bad Payload",
+      "policyNumber": "POL-TEST-2",
+      "vehicle": {
+        "make": "Ford",
+        "model": "Fiesta",
+        "year": 2019,
+        "registration": "",
+        "colour": ""
+      },
+      "incidentAt": "2026-12-12T10:27:31.505Z",
+      "reportedAt": "2026-12-12T10:27:31.515Z",
+      "repairer": "",
+      "location": "",
+      "channel": "mobile_app",
+      "view": "rear",
+      "status": "awaiting_assessment",
+      "notes": "",
+      "createdBy": "adj_maya",
+      "createdAt": "2026-12-12T10:27:31.515Z",
+      "updatedAt": "2026-12-12T10:27:31.515Z"
     }
   ],
   "assessments": [],
@@ -260,6 +309,62 @@
       },
       "at": "2026-12-12T10:26:35.190Z",
       "hash": "fd5d0960620520fd1c5f5e7d452d6b24df7165fe0ae593ff7282000cc239661d"
+    },
+    {
+      "seq": 10,
+      "prevHash": "fd5d0960620520fd1c5f5e7d452d6b24df7165fe0ae593ff7282000cc239661d",
+      "id": "aud_472089d6c541b9ff",
+      "action": "auth.login_failed",
+      "actorId": null,
+      "actorName": "adjuster@insureclaim.io",
+      "detail": {
+        "email": "adjuster@insureclaim.io"
+      },
+      "at": "2026-12-12T10:27:31.324Z",
+      "hash": "e2e183b7ba93312694b4b2d2562d4bf9424ed2b1172b6594003c257972ec6c12"
+    },
+    {
+      "seq": 11,
+      "prevHash": "e2e183b7ba93312694b4b2d2562d4bf9424ed2b1172b6594003c257972ec6c12",
+      "id": "aud_548f0ea48207a8b8",
+      "action": "auth.login",
+      "actorId": "adj_maya",
+      "actorName": "Maya Okafor",
+      "detail": {
+        "role": "adjuster"
+      },
+      "at": "2026-12-12T10:27:31.404Z",
+      "hash": "b05d90360ca419fc7f20548e877ea7f47170ed8b5336f6d6acf1154ab4e2fdaa"
+    },
+    {
+      "seq": 12,
+      "prevHash": "b05d90360ca419fc7f20548e877ea7f47170ed8b5336f6d6acf1154ab4e2fdaa",
+      "id": "aud_db63b85e1f7a0acc",
+      "action": "claim.created",
+      "claimId": "clm_ff367f26bccfd63e",
+      "actorId": "adj_maya",
+      "actorName": "Maya Okafor",
+      "detail": {
+        "reference": "MCV-2026-0006",
+        "claimedAmount": 1800
+      },
+      "at": "2026-12-12T10:27:31.426Z",
+      "hash": "ed1e20791d1126b8c9881c9ccfedf64a2ee8fbc9279e0722f24ead78e4c4a7c2"
+    },
+    {
+      "seq": 13,
+      "prevHash": "ed1e20791d1126b8c9881c9ccfedf64a2ee8fbc9279e0722f24ead78e4c4a7c2",
+      "id": "aud_2dc975f802a65dd3",
+      "action": "claim.created",
+      "claimId": "clm_7f65a78924094c50",
+      "actorId": "adj_maya",
+      "actorName": "Maya Okafor",
+      "detail": {
+        "reference": "MCV-2026-0007",
+        "claimedAmount": null
+      },
+      "at": "2026-12-12T10:27:31.517Z",
+      "hash": "c70b7a86ea2eeb262d2ad571b2667df8b1443744e577e3907337695461ca1642"
     }
   ],
   "adjusters": [
@@ -298,6 +403,6 @@
     }
   ],
   "counters": {
-    "claim_reference": 5
+    "claim_reference": 7
   }
 }
