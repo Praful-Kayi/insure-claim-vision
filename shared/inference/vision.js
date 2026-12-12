@@ -401,6 +401,12 @@ export function analyzeDamage(image, options = {}) {
     image: { width: cells.width, height: cells.height },
     regions,
     heatmap,
+    // Severity band cut-offs travel with the assessment so an adjuster can see exactly
+    // which score produced which grade, even after the artifact is later retuned.
+    thresholds: {
+      moderate: d.severityThresholds.moderate,
+      severe: d.severityThresholds.severe,
+    },
     severityIndex: clamp(severityIndex, 0, 1),
     overallSeverity: worst,
     quality,
