@@ -2,35 +2,36 @@
  * Vehicle-photo acceptance gate.
  *
  * The damage pipeline must only run on photographs of a vehicle. This module inspects the
- * decoded pixels *before* any inference and answers one question: does this frame look like
- * a car body/part photographed in the real world?
+ * decoded pixels *before* any inference and answers one question: does this frame show a car
+ * or a car part rather than something else?
  *
- * It is a transparent, deterministic screen rather than a black box. Six independent checks
- * run over a downsampled grid of the image, each of which can be shown to an adjuster with
- * the measurement that produced it:
+ * Design (v2): negative evidence. A real claim photo is a phone picture — it has noise, JPEG
+ * artefacts, a bright sky, asphalt, shadows, reflections and often people or clutter in the
+ * background. An earlier version demanded large synthetic "smooth painted panel" coverage,
+ * which real photographs rarely satisfy, so genuine car photos were rejected. The gate now
+ * accepts by default and only refuses a frame when it can point at a specific, measured
+ * disqualifier:
  *
- *   1. resolution      — enough pixels to grade damage at all
- *   2. not_blank       — not a flat/empty frame (lens cap, wall, pure colour)
- *   3. no_people       — skin-tone coverage is not consistent with a person/selfie
- *   4. not_document    — not a page, receipt or screenshot (near-white field + dark strokes)
- *   5. panel_structure — a large low-gradient painted/panel region exists (body panels)
- *   6. not_landscape   — not sky-over-foliage scenery
- *   7. paint_or_glass  — paint colour or a specular highlight is present
- *   8. vehicle_score   — the combined evidence clears the acceptance threshold
+ *   1. resolution      — too few pixels to grade damage
+ *   2. not_blank       — a flat frame (lens cap, blank wall, pure colour)
+ *   3. no_people       — one large contiguous skin region: a selfie/portrait
+ *   4. not_document    — a near-white, colourless field: page, receipt, screenshot
+ *   5. not_landscape   — bright sky band above busy ground with no vehicle structure
+ *   6. vehicle_structure — some surface, edge, gloss or trim evidence exists
+ *   7. vehicle_score   — combined evidence clears a deliberately low threshold
  *
- * Honest scope: this is a heuristic gate tuned to reject the common wrong uploads (selfies,
- * documents, screenshots, blank frames, scenery). It is not a trained "is this a car"
- * classifier — that is the YOLOv8 detector in `ml/`, whose exported artifact replaces the
- * baseline scorer. The gate is deliberately biased to accept borderline frames that carry
- * panel structure, because wrongly rejecting a genuine claim costs an adjuster time.
+ * Honest scope: this is a heuristic screen, not a trained "is this a car" classifier — that is
+ * the YOLOv8 detector in `ml/`, whose exported artifact replaces the baseline scorer. It is
+ * biased towards accepting: wrongly rejecting an honest claim costs the customer and the
+ * adjuster, while a stray wrong photo is caught later by the damage stage finding no regions.
  */
 
-export const GATE_VERSION = 'vehicle-gate-1.1.0';
+export const GATE_VERSION = 'vehicle-gate-2.0.0';
 
 /** Longest side of the analysis grid. Each grid cell becomes one feature sample. */
 const GRID = 72;
 /** Minimum edge length, in pixels, for a gradeable claim photo. */
-export const MIN_SIDE = 200;
+export const MIN_SIDE = 160;
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const round3 = (v) => Math.round(v * 1000) / 1000;
@@ -60,9 +61,9 @@ function downsample(image, grid = GRID) {
         const rowBase = yy * width * 4;
         for (let xx = x0; xx < x1; xx++) {
           const i = rowBase + xx * 4;
-          r += data[i];
-          g += data[i + 1];
-          b += data[i + 2];
+          r += data[i] || 0;
+          g += data[i + 1] || 0;
+          b += data[i + 2] || 0;
           n += 1;
         }
       }
@@ -113,7 +114,7 @@ function sampleCells(grid) {
     skin[i] = cb >= 77 && cb <= 127 && cr >= 133 && cr <= 173 && lum[i] > 0.18 && lum[i] < 0.95 ? 1 : 0;
   }
 
-  // Sobel gradient magnitude per cell (interior cells only; borders reuse their neighbour).
+  // Sobel gradient magnitude per cell (borders reuse their neighbour).
   const grad = new Float32Array(n);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -131,6 +132,38 @@ function sampleCells(grid) {
   return { width: w, height: h, lum, sat, hue, skin, grad, count: n };
 }
 
+/** Largest 4-connected skin region, as a fraction of the frame (a face/neck blob). */
+function largestSkinBlob(skin, w, h) {
+  const seen = new Uint8Array(skin.length);
+  let best = 0;
+  for (let start = 0; start < skin.length; start++) {
+    if (!skin[start] || seen[start]) continue;
+    let size = 0;
+    const stack = [start];
+    seen[start] = 1;
+    while (stack.length) {
+      const i = stack.pop();
+      size += 1;
+      const x = i % w;
+      const y = (i - x) / w;
+      const neighbours = [
+        x > 0 ? i - 1 : -1,
+        x < w - 1 ? i + 1 : -1,
+        y > 0 ? i - w : -1,
+        y < h - 1 ? i + w : -1,
+      ];
+      for (const j of neighbours) {
+        if (j >= 0 && skin[j] && !seen[j]) {
+          seen[j] = 1;
+          stack.push(j);
+        }
+      }
+    }
+    if (size > best) best = size;
+  }
+  return best / skin.length;
+}
+
 /* ------------------------------------------------------------------ features */
 
 function computeFeatures(image) {
@@ -141,12 +174,12 @@ function computeFeatures(image) {
   let whiteCount = 0;
   let midtoneCount = 0;
   let darkCount = 0;
-  let grayCount = 0;
   let glossCount = 0;
   let panelCount = 0;
   let edgeCells = 0;
   let satSum = 0;
   let lumSum = 0;
+  let skyCount = 0;
 
   const hueBins = new Array(18).fill(0);
   let hueWeight = 0;
@@ -161,11 +194,18 @@ function computeFeatures(image) {
     if (L > 0.86 && S < 0.12) whiteCount += 1;
     if (L < 0.10) darkCount += 1;
     if (L > 0.25 && L < 0.75) midtoneCount += 1;
-    if (S < 0.08) grayCount += 1;
-    // Specular highlight on paint or glass: bright, slightly saturated, inside a smooth area.
-    if (L > 0.70 && S > 0.05 && E < 0.10) glossCount += 1;
-    // Body panel: smooth, low-gradient, mid-to-light tone — the signature of painted metal.
-    if (E < 0.035 && L > 0.06 && L < 0.94) panelCount += 1;
+
+    // Sky, an overcast white field or paper: bright and colourless, or bright saturated blue.
+    const skyLike = (L > 0.86 && S < 0.12) || (L > 0.62 && S > 0.12 && hue[i] > 185 && hue[i] < 262);
+    if (skyLike) skyCount += 1;
+
+    // Specular highlight on paint or glass: bright, slightly saturated, smooth — but not sky.
+    if (L > 0.70 && S > 0.05 && E < 0.10 && !skyLike) glossCount += 1;
+
+    // Body panel: smooth painted metal. Saturated paint, or a shaded mid/dark tone.
+    // Bright colourless cells are excluded — that is sky, a white wall or paper, not paint.
+    if (E < 0.045 && L > 0.05 && L < 0.92 && !skyLike && (S > 0.06 || L < 0.70)) panelCount += 1;
+
     if (E > 0.10) edgeCells += 1;
     if (S > 0.15) {
       const bin = Math.min(17, Math.floor(hue[i] / 20));
@@ -181,12 +221,12 @@ function computeFeatures(image) {
 
   const hueCount = hueBins.filter((v) => hueWeight > 0 && v / hueWeight >= 0.06).length;
 
-  // Sky-over-ground scenery: flat saturated/near-white top band above a busy lower band.
+  // Sky-over-ground scenery: a flat bright top band above a busy lower band.
   const topRows = Math.max(1, Math.floor(h * 0.3));
   const bottomStart = Math.floor(h * 0.55);
   let topFlat = 0;
   let topCells = 0;
-  let skyish = 0;
+  let topSky = 0;
   let bottomEdge = 0;
   let bottomCells = 0;
   for (let y = 0; y < h; y++) {
@@ -195,9 +235,10 @@ function computeFeatures(image) {
       if (y < topRows) {
         topCells += 1;
         if (grad[i] < 0.04) topFlat += 1;
-        // Sky is bright and blue-ish. Dark, saturated blue is paint, not sky.
-        const blueish = hue[i] > 185 && hue[i] < 260 && sat[i] > 0.12 && lum[i] > 0.60;
-        if (blueish || (lum[i] > 0.82 && sat[i] < 0.10)) skyish += 1;
+        const L = lum[i];
+        const S = sat[i];
+        const blueish = hue[i] > 185 && hue[i] < 262 && S > 0.12 && L > 0.55;
+        if (blueish || (L > 0.80 && S < 0.12)) topSky += 1;
       } else if (y >= bottomStart) {
         bottomCells += 1;
         if (grad[i] > 0.16) bottomEdge += 1;
@@ -205,54 +246,68 @@ function computeFeatures(image) {
     }
   }
   const topFlatRatio = topFlat / Math.max(1, topCells);
-  const skyRatio = skyish / Math.max(1, topCells);
+  const skyRatio = topSky / Math.max(1, topCells);
   const bottomEdgeRatio = bottomEdge / Math.max(1, bottomCells);
 
   const skinFraction = skinCount / count;
+  const skinBlobFraction = largestSkinBlob(skin, w, h);
   const whiteFraction = whiteCount / count;
   const midtoneFraction = midtoneCount / count;
   const darkFraction = darkCount / count;
-  const grayFraction = grayCount / count;
   const glossFraction = glossCount / count;
   const panelFraction = panelCount / count;
   const edgeDensity = edgeCells / count;
   const meanSat = satSum / count;
+  const skyFraction = skyCount / count;
 
-  // A page/receipt/screenshot: large near-white field, few mid-tones, ink-dark strokes.
-  const documentScore = clamp01((whiteFraction - 0.25) / 0.35) * (1 - clamp01(midtoneFraction / 0.35));
-  // A person: skin-tone coverage plus a face-sized skin blob is not something a car photo has.
-  const personScore = clamp01((skinFraction - 0.05) / 0.12);
-  // Scenery: a bright sky band above saturated, textured ground. The dark-trim term keeps
-  // car photos safe — a real body panel has glass, grille or bumper shadow in frame.
+  // A person: one large contiguous skin region (face + neck) rather than a hand or a face in
+  // the background of a car photo.
+  const personScore = clamp01((skinBlobFraction - 0.10) / 0.20);
+  // A page, receipt or screenshot: a large near-white field with no colour, few mid-tones and
+  // no specular highlights. A white car keeps shading and reflections, so it escapes.
+  const documentScore =
+    clamp01((whiteFraction - 0.42) / 0.28) *
+    (1 - clamp01(meanSat / 0.10)) *
+    (1 - clamp01(midtoneFraction / 0.30)) *
+    (1 - clamp01(glossFraction / 0.012));
+  // Scenery: bright sky band above textured ground, with no vehicle structure in frame.
   const landscapeScore =
-    clamp01((topFlatRatio - 0.5) / 0.3) *
     clamp01((skyRatio - 0.5) / 0.4) *
-    clamp01((bottomEdgeRatio - 0.2) / 0.3) *
-    (1 - clamp01(darkFraction / 0.06));
+    clamp01((topFlatRatio - 0.45) / 0.35) *
+    clamp01((bottomEdgeRatio - 0.18) / 0.3) *
+    (1 - clamp01(darkFraction / 0.08)) *
+    (1 - clamp01(panelFraction / 0.20));
   // Blank frame or single-colour wall.
-  const flatScore = lumStd < 0.02 && edgeDensity < 0.02 ? 1 : 0;
-  // Busy, many-hue texture with no smooth panels — crowds, foliage, patterned fabric.
-  const clutterScore = clamp01((edgeDensity - 0.30) / 0.25) * clamp01((hueCount - 4) / 4) * (1 - clamp01(panelFraction / 0.25));
+  const flatScore = lumStd < 0.012 && edgeDensity < 0.015 ? 1 : 0;
+
+  // Positive vehicle evidence, each term generous so real photographs clear it easily.
+  const vehicleEvidence = Math.max(
+    clamp01(panelFraction / 0.25),
+    clamp01(glossFraction / 0.02),
+    clamp01(edgeDensity / 0.12),
+    clamp01(darkFraction / 0.15),
+    clamp01(meanSat / 0.18)
+  );
 
   const score = clamp01(
-    0.16 +
-      0.46 * clamp01(panelFraction / 0.35) +
-      0.16 * clamp01(glossFraction / 0.04) +
-      0.10 * clamp01((meanSat + darkFraction * 0.5) / 0.25) -
+    0.30 +
+      0.34 * clamp01(panelFraction / 0.28) +
+      0.16 * clamp01(glossFraction / 0.02) +
+      0.14 * clamp01(edgeDensity / 0.12) +
+      0.10 * clamp01(darkFraction / 0.20) -
       0.90 * personScore -
       0.85 * documentScore -
-      0.75 * flatScore -
-      0.55 * landscapeScore -
-      0.55 * clutterScore
+      0.95 * flatScore -
+      0.85 * landscapeScore
   );
 
   return {
     grid: { cols: w, rows: h },
     skinFraction,
+    skinBlobFraction,
     whiteFraction,
     midtoneFraction,
     darkFraction,
-    grayFraction,
     glossFraction,
     panelFraction,
     edgeDensity,
@@ -260,11 +315,12 @@ function computeFeatures(image) {
     meanLum,
     lumStd,
     hueCount,
-    documentScore,
+    skyFraction,
     personScore,
+    documentScore,
     landscapeScore,
     flatScore,
-    clutterScore,
+    vehicleEvidence,
     score,
   };
 }
@@ -281,12 +337,13 @@ function computeFeatures(image) {
  *            checks:Array<{id:string,label:string,passed:boolean,detail:string}>,
  *            features:object, summary:string}}
  */
-export function validateVehiclePhoto(image, { threshold = 0.55 } = {}) {
+export function validateVehiclePhoto(image, { threshold = 0.30 } = {}) {
   if (!image || !Number.isFinite(image.width) || !Number.isFinite(image.height) || !image.data) {
     throw new Error('validateVehiclePhoto requires a decoded image {width, height, data}.');
   }
   const features = computeFeatures(image);
   const minSide = Math.min(image.width, image.height);
+  const pct = (v) => `${(v * 100).toFixed(1)}%`;
 
   const checks = [
     {
@@ -299,25 +356,23 @@ export function validateVehiclePhoto(image, { threshold = 0.55 } = {}) {
       id: 'not_blank',
       label: 'Frame is not blank or empty',
       passed: features.flatScore === 0,
-      detail: `Brightness spread ${features.lumStd.toFixed(3)}, edge density ${(features.edgeDensity * 100).toFixed(1)}%.`,
+      detail: `Brightness spread ${features.lumStd.toFixed(3)}, edge density ${pct(features.edgeDensity)}.`,
     },
     {
       id: 'no_people',
       label: 'No person or selfie detected',
-      passed: features.personScore < 0.5,
-      detail: `Skin-tone coverage ${(features.skinFraction * 100).toFixed(1)}% of the frame.`,
+      passed: features.skinBlobFraction < 0.30 && features.personScore < 0.85,
+      detail: `Largest skin-tone region ${pct(features.skinBlobFraction)} of the frame (${pct(
+        features.skinFraction
+      )} overall).`,
     },
     {
       id: 'not_document',
       label: 'Not a document, receipt or screenshot',
-      passed: features.documentScore < 0.5,
-      detail: `Near-white field ${(features.whiteFraction * 100).toFixed(1)}% with ${(features.midtoneFraction * 100).toFixed(1)}% mid-tones.`,
-    },
-    {
-      id: 'panel_structure',
-      label: 'Vehicle body panel detected',
-      passed: features.panelFraction >= 0.12,
-      detail: `Smooth painted surfaces cover ${(features.panelFraction * 100).toFixed(1)}% of the frame (needs 12%).`,
+      passed: features.documentScore < 0.55,
+      detail: `Near-white field ${pct(features.whiteFraction)}, colour ${pct(
+        features.meanSat
+      )}, mid-tones ${pct(features.midtoneFraction)}.`,
     },
     {
       id: 'not_landscape',
@@ -326,19 +381,12 @@ export function validateVehiclePhoto(image, { threshold = 0.55 } = {}) {
       detail: `Sky/ground separation score ${features.landscapeScore.toFixed(2)}.`,
     },
     {
-      id: 'paint_or_glass',
-      label: 'Paint colour or glass/lamps visible',
-      passed: features.glossFraction >= 0.005 || features.meanSat >= 0.10,
-      detail: `Specular highlights ${(features.glossFraction * 100).toFixed(1)}%, mean saturation ${(features.meanSat * 100).toFixed(1)}%.`,
-    },
-    {
-      // A vehicle always carries seams, trim, glass, lamps or damage edges. A frame with no
-      // edges, no specular highlights and no dark trim is a smooth surface — sky, sea or wall.
-      id: 'has_structure',
-      label: 'Vehicle structure, trim or glass detected',
-      passed:
-        features.edgeDensity >= 0.06 || features.glossFraction >= 0.02 || features.darkFraction >= 0.10,
-      detail: `Edge density ${(features.edgeDensity * 100).toFixed(1)}%, specular ${(features.glossFraction * 100).toFixed(1)}%, dark trim ${(features.darkFraction * 100).toFixed(1)}%.`,
+      id: 'vehicle_structure',
+      label: 'Vehicle surface, trim or glass detected',
+      passed: features.vehicleEvidence >= 0.30,
+      detail: `Panel ${pct(features.panelFraction)}, specular ${pct(features.glossFraction)}, edges ${pct(
+        features.edgeDensity
+      )}, dark trim ${pct(features.darkFraction)}, colour ${pct(features.meanSat)}.`,
     },
     {
       id: 'vehicle_score',
@@ -366,16 +414,22 @@ export function validateVehiclePhoto(image, { threshold = 0.55 } = {}) {
     reasons,
     features: {
       skinFraction: round3(features.skinFraction),
+      skinBlobFraction: round3(features.skinBlobFraction),
       whiteFraction: round3(features.whiteFraction),
       panelFraction: round3(features.panelFraction),
       glossFraction: round3(features.glossFraction),
       edgeDensity: round3(features.edgeDensity),
+      darkFraction: round3(features.darkFraction),
+      skyFraction: round3(features.skyFraction),
       meanSaturation: round3(features.meanSat),
       brightnessSpread: round3(features.lumStd),
       hueCount: features.hueCount,
+      vehicleEvidence: round3(features.vehicleEvidence),
     },
     summary: accepted
-      ? `Vehicle photo accepted — ${(features.panelFraction * 100).toFixed(0)}% painted panel coverage, evidence score ${features.score.toFixed(2)}.`
+      ? `Vehicle photo accepted — evidence score ${features.score.toFixed(2)}, ${pct(
+          features.panelFraction
+        )} painted surface, ${pct(features.edgeDensity)} structural edges.`
       : `Rejected: ${failed.map((c) => c.label.toLowerCase()).join(', ')}.`,
   };
 }
