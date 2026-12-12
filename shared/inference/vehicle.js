@@ -281,13 +281,20 @@ function computeFeatures(image) {
   // Scenery: bright sky band above textured ground, with no vehicle structure in frame.
   // The panel and dark-trim terms keep a real car in frame — even a distant or partly
   // cropped one — from being mistaken for a landscape.
-  const landscapeScore =
+  const landscapeScore = Math.max(
     clamp01((skyRatio - 0.35) / 0.4) *
-    clamp01((topFlatRatio - 0.4) / 0.35) *
-    clamp01((bottomEdgeRatio - 0.15) / 0.3) *
-    (1 - clamp01(panelFraction / 0.15)) *
-    (1 - clamp01(darkFraction / 0.06)) *
-    (1 - clamp01(glossFraction / 0.03));
+      clamp01((topFlatRatio - 0.4) / 0.35) *
+      clamp01((bottomEdgeRatio - 0.15) / 0.3) *
+      (1 - clamp01(panelFraction / 0.15)) *
+      (1 - clamp01(darkFraction / 0.06)) *
+      (1 - clamp01(glossFraction / 0.03)),
+    // A large bright sky area with no painted surface, trim or reflection below it. This does
+    // not depend on cell-level texture, which downsampling can smooth away in foliage.
+    clamp01((skyFraction - 0.3) / 0.25) *
+      (1 - clamp01(panelFraction / 0.18)) *
+      (1 - clamp01(darkFraction / 0.06)) *
+      (1 - clamp01(glossFraction / 0.03))
+  );
   // Blank frame or single-colour wall.
   const flatScore = lumStd < 0.012 && edgeDensity < 0.015 ? 1 : 0;
 
