@@ -350,7 +350,7 @@ function EvidenceTab({ latest, regions, activeRegion, setActiveId }) {
             </div>
             <dl className="kv">
               <dt>Severity score</dt>
-              <dd>{activeRegion.severityScore.toFixed(3)} (thresholds {latest.damage.thresholds.moderate} / {latest.damage.thresholds.severe})</dd>
+              <dd>{activeRegion.severityScore.toFixed(3)} (thresholds {latest.damage.thresholds?.moderate ?? '—'} / {latest.damage.thresholds?.severe ?? '—'})</dd>
               <dt>Anomaly score</dt>
               <dd>{activeRegion.score.toFixed(3)} — texture + edge energy vs. image baseline</dd>
               <dt>Confidence</dt>
