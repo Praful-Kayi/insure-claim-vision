@@ -138,29 +138,29 @@ export default function ModelPage({ model }) {
         </Card>
       </div>
 
-      <Card title="Parts catalogue" hint={`${parts.catalogue.length} standard panels`} bodyClass="" className="mt-18">
+      <Card title="Parts catalogue" hint={`${Object.keys(parts.catalogue).length} standard panels`} bodyClass="" className="mt-18">
         <table className="data">
           <thead>
             <tr>
               <th>Key</th>
               <th>Panel</th>
-              <th>Group</th>
               <th className="num">Part price</th>
               <th className="num">R&amp;R hours</th>
               <th className="num">Refinish hours</th>
-              <th>Operation</th>
+              <th className="num">Blend hours</th>
+              <th>Blendable</th>
             </tr>
           </thead>
           <tbody>
-            {parts.catalogue.map((p) => (
-              <tr key={p.key}>
-                <td className="mono small">{p.key}</td>
-                <td>{p.label}</td>
-                <td className="small faint">{titleCase(p.group)}</td>
-                <td className="num">{currency(p.partPrice)}</td>
-                <td className="num">{p.labourHours}</td>
-                <td className="num">{p.paintHours}</td>
-                <td className="small">{p.operation}</td>
+            {Object.entries(parts.catalogue).map(([key, p]) => (
+              <tr key={key}>
+                <td className="mono small">{key}</td>
+                <td>{parts.labels[key] || titleCase(key)}</td>
+                <td className="num">{currency(p.part)}</td>
+                <td className="num">{p.labour}</td>
+                <td className="num">{p.paint}</td>
+                <td className="num">{p.blend}</td>
+                <td className="small">{p.blendable ? 'yes' : 'no'}</td>
               </tr>
             ))}
           </tbody>
