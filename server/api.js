@@ -133,7 +133,8 @@ export function createApi({ store, logger }) {
     const email = str(req.body?.email, { field: 'email', max: 120 });
     const pin = str(req.body?.pin, { field: 'PIN', max: 32 });
     const user = await store.findAdjusterByEmail(email);
-    if (!user || !user.active || !verifyPin(pin, user)) {
+    // Stored records keep the derived PIN as `pinHash`; verifyPin expects { salt, hash }.
+    if (!user || !user.active || !verifyPin(pin, { salt: user.salt, hash: user.pinHash })) {
       attempt.count += 1;
       loginAttempts.set(key, attempt);
       await store.appendAudit({ id: newId('aud'), action: 'auth.login_failed', actorId: null, actorName: email, detail: { email } });
