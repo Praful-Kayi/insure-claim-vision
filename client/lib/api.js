@@ -32,7 +32,8 @@ export const api = {
   },
   claim: (id) => request(`/api/claims/${id}`),
   createClaim: (claim) => request('/api/claims', { method: 'POST', body: claim }),
-  assess: (id, image, view) => request(`/api/claims/${id}/assess`, { method: 'POST', body: { image, view } }),
+  assess: (id, image, view, preview) =>
+    request(`/api/claims/${id}/assess`, { method: 'POST', body: { image, view, preview } }),
   decide: (id, decision) => request(`/api/claims/${id}/decisions`, { method: 'POST', body: decision }),
   audit: (params = {}) => {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
