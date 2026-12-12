@@ -234,6 +234,32 @@
       },
       "at": "2026-12-12T10:26:20.972Z",
       "hash": "53994f7bcd03fe10655b16b1e07f15d4150e7cb34dc8af2ade8ebea0c16ee1e4"
+    },
+    {
+      "seq": 8,
+      "prevHash": "53994f7bcd03fe10655b16b1e07f15d4150e7cb34dc8af2ade8ebea0c16ee1e4",
+      "id": "aud_b3095956d29bde19",
+      "action": "auth.login_failed",
+      "actorId": null,
+      "actorName": "adjuster@insureclaim.io",
+      "detail": {
+        "email": "adjuster@insureclaim.io"
+      },
+      "at": "2026-12-12T10:26:35.181Z",
+      "hash": "9371fa437d5e8d6c542995622f142ca4c0dab0b11f2a71143e68259eb1b9c3c0"
+    },
+    {
+      "seq": 9,
+      "prevHash": "9371fa437d5e8d6c542995622f142ca4c0dab0b11f2a71143e68259eb1b9c3c0",
+      "id": "aud_6b1a089c84439cd9",
+      "action": "auth.login_failed",
+      "actorId": null,
+      "actorName": "adjuster@insureclaim.io",
+      "detail": {
+        "email": "adjuster@insureclaim.io"
+      },
+      "at": "2026-12-12T10:26:35.190Z",
+      "hash": "fd5d0960620520fd1c5f5e7d452d6b24df7165fe0ae593ff7282000cc239661d"
     }
   ],
   "adjusters": [
