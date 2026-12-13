@@ -517,15 +517,21 @@ export function createApi({ store, logger }) {
     if (!ACTIONS.has(action)) fail(400, 'validation_error', `action must be one of ${[...ACTIONS].join(', ')}.`);
 
     const route = assessment.decision.route;
-    if (!canHandleRoute(route, req.user.role)) {
-      fail(
-        403,
-        'insufficient_authority',
-        `This claim is routed to ${assessment.decision.routeLabel}. A ${req.user.role} cannot sign it off — it needs ${(ROUTE_AUTHORITY[route] || []).join(' or ')} authority.`
-      );
-    }
+    // Every signed-in adjuster can act on any claim, whatever the photo routes to. When a
+    // decision is taken below the authority level the model recommends, it is still recorded —
+    // but it is flagged as an authority override and needs a written reason, so the escalation
+    // is explainable from the audit trail alone.
+    const withinAuthority = canHandleRoute(route, req.user.role);
+    const authorityRequired = (ROUTE_AUTHORITY[route] || []).join(' or ') || null;
 
     const reason = str(req.body?.reason, { field: 'reason', max: 1000, required: action !== 'approve', min: 5 });
+    if (!withinAuthority && !reason) {
+      fail(
+        400,
+        'validation_error',
+        `Signing this claim below ${authorityRequired} authority needs a written reason for the audit trail.`
+      );
+    }
     const amount = num(req.body?.amount, { field: 'amount', min: 0, max: 500000, required: action === 'approve' || action === 'override' });
 
     const recommended = assessment.decision.recommendedAmount ?? assessment.cost.totals.total;
@@ -546,6 +552,10 @@ export function createApi({ store, logger }) {
       actorName: req.user.name,
       actorRole: req.user.role,
       route,
+      routeLabel: assessment.decision.routeLabel,
+      withinAuthority,
+      authorityOverride: !withinAuthority,
+      authorityRequired,
       modelVersion: assessment.modelVersion,
       createdAt: new Date().toISOString(),
     };
@@ -566,6 +576,8 @@ export function createApi({ store, logger }) {
         delta: decision.delta,
         reason: decision.reason,
         route,
+        authorityOverride: decision.authorityOverride,
+        authorityRequired,
       },
     });
     logger.info('decision_recorded', {
@@ -575,6 +587,7 @@ export function createApi({ store, logger }) {
       amount: decision.amount,
       delta: decision.delta,
       role: req.user.role,
+      authorityOverride: decision.authorityOverride,
     });
     res.status(201).json({ decision, claim: await store.getClaim(claim.id) });
   });
