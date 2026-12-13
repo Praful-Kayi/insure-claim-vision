@@ -145,21 +145,51 @@ test('full workflow: create → assess → authority check → decision → audi
   assert.ok(a.decision.recommendedAmount > 0);
   assert.ok(a.decision.authorityRequired, 'decision must state the authority it needs');
 
-  // A low-authority adjuster cannot sign off a senior/SIU route.
+  // A signed-in adjuster can work any claim, whatever the photo routes to: every decision is
+  // available. Signing below the recommended authority is recorded as an override and needs a
+  // written reason, so the audit trail still shows the escalation.
   const detail = await api(`/api/claims/${claimId}`);
   assert.equal(detail.status, 200);
   assert.ok(detail.json.latest);
 
   const decisionBody = { action: 'override', amount: 900, reason: 'Independent repairer quote came in lower.' };
   const decision = await api(`/api/claims/${claimId}/decisions`, { method: 'POST', body: decisionBody });
-  if (a.decision.route === 'adjuster_review' || a.decision.route === 'auto_approve') {
-    assert.equal(decision.status, 201, JSON.stringify(decision.json));
-    assert.equal(decision.json.decision.delta, Math.round((900 - a.decision.recommendedAmount) * 100) / 100);
-    assert.equal(decision.json.claim.status, 'overridden');
-  } else {
-    assert.equal(decision.status, 403, 'higher-authority route must be blocked for an adjuster');
-    assert.equal(decision.json.error, 'insufficient_authority');
+  assert.equal(decision.status, 201, JSON.stringify(decision.json));
+  assert.equal(decision.json.decision.delta, Math.round((900 - a.decision.recommendedAmount) * 100) / 100);
+  assert.equal(decision.json.claim.status, 'overridden');
+
+  const inAuthority = a.decision.route === 'adjuster_review' || a.decision.route === 'auto_approve';
+  assert.equal(decision.json.decision.authorityOverride, !inAuthority);
+  if (!inAuthority) {
+    const silent = await api(`/api/claims/${claimId}/decisions`, {
+      method: 'POST',
+      body: { action: 'approve', amount: a.decision.recommendedAmount },
+    });
+    assert.equal(silent.status, 400, 'an authority override needs a written reason');
+    assert.equal(silent.json.error, 'validation_error');
   }
+
+  // Refer for investigation and reject are available on the same claim too.
+  const referred = await api(`/api/claims/${claimId}/decisions`, {
+    method: 'POST',
+    body: { action: 'refer', reason: 'Policyholder history needs SIU review before payment.' },
+  });
+  assert.equal(referred.status, 201, JSON.stringify(referred.json));
+  assert.equal(referred.json.claim.status, 'referred');
+
+  const rejected = await api(`/api/claims/${claimId}/decisions`, {
+    method: 'POST',
+    body: { action: 'reject', reason: 'Damage predates the policy inception date.' },
+  });
+  assert.equal(rejected.status, 201, JSON.stringify(rejected.json));
+  assert.equal(rejected.json.claim.status, 'rejected');
+
+  const approved = await api(`/api/claims/${claimId}/decisions`, {
+    method: 'POST',
+    body: { action: 'approve', amount: a.decision.recommendedAmount, reason: 'Second look confirms the estimate.' },
+  });
+  assert.equal(approved.status, 201, JSON.stringify(approved.json));
+  assert.equal(approved.json.claim.status, 'approved');
 
   // Audit: the claim has a trace and the hash chain verifies.
   const audit = await api(`/api/audit?claimId=${claimId}`);
