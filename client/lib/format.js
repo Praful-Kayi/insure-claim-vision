@@ -1,17 +1,22 @@
 /** Presentation helpers shared by the dashboard pages. */
 
-export const currency = (value, code = 'GBP') => {
+// Claims are priced in Indian rupees; en-IN gives lakh/crore grouping (₹1,23,456).
+export const CURRENCY = 'INR';
+
+const LOCALES = { INR: 'en-IN', GBP: 'en-GB', USD: 'en-US', EUR: 'de-DE' };
+
+export const currency = (value, code = CURRENCY) => {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
-  return new Intl.NumberFormat('en-GB', {
+  return new Intl.NumberFormat(LOCALES[code] || 'en-IN', {
     style: 'currency',
     currency: code,
     maximumFractionDigits: 0,
   }).format(Number(value));
 };
 
-export const money = (value, code = 'GBP') => {
+export const money = (value, code = CURRENCY) => {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
-  return new Intl.NumberFormat('en-GB', {
+  return new Intl.NumberFormat(LOCALES[code] || 'en-IN', {
     style: 'currency',
     currency: code,
     minimumFractionDigits: 2,
