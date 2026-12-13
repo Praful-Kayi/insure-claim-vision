@@ -13,7 +13,12 @@
  *  - fraud      : standardisation + coefficients of the fraud-screening model
  *  - policy     : human-in-the-loop routing thresholds
  *
- * Every number here is a calibrated default (GBP, UK motor market, 2026).
+ * Every money figure here is a calibrated default in Indian rupees (INR, Indian motor market,
+ * 2026): part prices, labour/paint rates, fees, excess and the policy authority thresholds are
+ * all in the same currency, so an estimate, a claimed amount and a routing limit are directly
+ * comparable. The values are the original GBP baseline converted at ₹105 = £1 and rounded to
+ * the nearest ₹500; re-calibrate them against local repairer quotes when `ml/` exports a fresh
+ * artifact. Tax is Indian GST (18%) rather than VAT.
  * See README.md → "Model card" for provenance and how to replace each section.
  */
 
@@ -21,7 +26,7 @@ export const ARTIFACT = {
   artifactVersion: '1.3.0',
   modelVersion: 'icv-baseline-1.3.0',
   trainedAt: '2026-12-12T00:00:00Z',
-  currency: 'GBP',
+  currency: 'INR',
   task: 'motor-claim-damage-assessment',
 
   detector: {
@@ -100,46 +105,46 @@ export const ARTIFACT = {
       sill: 'Sill / rocker panel',
       alloy_wheel: 'Alloy wheel / tyre',
     },
-    // Standard repair catalogue. `part` = new OEM part price, `labour` = R&R hours,
-    // `paint` = refinish hours, `blend` = adjacent panel blend hours.
+    // Standard repair catalogue, priced in ₹. `part` = new OEM part price,
+    // `labour` = R&R hours, `paint` = refinish hours, `blend` = adjacent panel blend hours.
     catalogue: {
-      roof: { part: 640, labour: 5.4, paint: 3.2, blend: 0.6, blendable: true },
-      windscreen: { part: 320, labour: 1.6, paint: 0, blend: 0, blendable: false },
-      rear_windscreen: { part: 290, labour: 1.6, paint: 0, blend: 0, blendable: false },
-      bonnet: { part: 520, labour: 3.0, paint: 2.4, blend: 0.8, blendable: true },
-      boot_lid: { part: 430, labour: 2.6, paint: 2.0, blend: 0.6, blendable: true },
-      front_bumper: { part: 420, labour: 3.2, paint: 2.0, blend: 0.6, blendable: true },
-      rear_bumper: { part: 380, labour: 3.0, paint: 2.0, blend: 0.6, blendable: true },
-      front_wing: { part: 260, labour: 2.4, paint: 1.6, blend: 0.8, blendable: true },
-      rear_quarter: { part: 390, labour: 4.2, paint: 2.2, blend: 1.0, blendable: true },
-      front_door: { part: 480, labour: 2.8, paint: 1.8, blend: 0.8, blendable: true },
-      rear_door: { part: 460, labour: 2.6, paint: 1.8, blend: 0.8, blendable: true },
-      side_mirror: { part: 120, labour: 0.6, paint: 0.4, blend: 0, blendable: false },
-      headlamp: { part: 340, labour: 1.2, paint: 0, blend: 0, blendable: false },
-      rear_lamp: { part: 210, labour: 1.0, paint: 0, blend: 0, blendable: false },
-      sill: { part: 300, labour: 3.6, paint: 1.4, blend: 0.6, blendable: true },
-      alloy_wheel: { part: 210, labour: 0.8, paint: 0.6, blend: 0, blendable: false },
+      roof: { part: 67000, labour: 5.4, paint: 3.2, blend: 0.6, blendable: true },
+      windscreen: { part: 33500, labour: 1.6, paint: 0, blend: 0, blendable: false },
+      rear_windscreen: { part: 30500, labour: 1.6, paint: 0, blend: 0, blendable: false },
+      bonnet: { part: 54500, labour: 3.0, paint: 2.4, blend: 0.8, blendable: true },
+      boot_lid: { part: 45000, labour: 2.6, paint: 2.0, blend: 0.6, blendable: true },
+      front_bumper: { part: 44000, labour: 3.2, paint: 2.0, blend: 0.6, blendable: true },
+      rear_bumper: { part: 40000, labour: 3.0, paint: 2.0, blend: 0.6, blendable: true },
+      front_wing: { part: 27500, labour: 2.4, paint: 1.6, blend: 0.8, blendable: true },
+      rear_quarter: { part: 41000, labour: 4.2, paint: 2.2, blend: 1.0, blendable: true },
+      front_door: { part: 50500, labour: 2.8, paint: 1.8, blend: 0.8, blendable: true },
+      rear_door: { part: 48000, labour: 2.6, paint: 1.8, blend: 0.8, blendable: true },
+      side_mirror: { part: 12500, labour: 0.6, paint: 0.4, blend: 0, blendable: false },
+      headlamp: { part: 35500, labour: 1.2, paint: 0, blend: 0, blendable: false },
+      rear_lamp: { part: 22000, labour: 1.0, paint: 0, blend: 0, blendable: false },
+      sill: { part: 31500, labour: 3.6, paint: 1.4, blend: 0.6, blendable: true },
+      alloy_wheel: { part: 22000, labour: 0.8, paint: 0.6, blend: 0, blendable: false },
     },
   },
 
   cost: {
-    labourRatePerHour: 58,
-    paintMaterialRatePerHour: 27,
+    labourRatePerHour: 6090,
+    paintMaterialRatePerHour: 2835,
     // Severity → how much of the catalogue is consumed, and whether the part is replaced.
     severityFactors: {
       minor: { labour: 0.45, paint: 0.5, part: 0, blend: 0.5, operation: 'Repair / refinish' },
       moderate: { labour: 0.9, paint: 0.85, part: 0.15, blend: 1, operation: 'Repair + blend' },
       severe: { labour: 1, paint: 1, part: 1, blend: 1, operation: 'Replace + refinish' },
     },
-    diagnosticsFee: 45,
+    diagnosticsFee: 4725,
     sundriesPct: 0.08,
-    taxPct: 0.2,
-    taxLabel: 'VAT',
+    taxPct: 0.18,
+    taxLabel: 'GST',
     // Betterment: on older vehicles the insurer funds only the depreciated share of parts.
     betterment: { startAgeYears: 8, pctPerYear: 0.05, maxPct: 0.35 },
-    regionMultiplier: { default: 1, london: 1.18, south_east: 1.1, north: 0.94 },
+    regionMultiplier: { default: 1, metro: 1.15, tier_2: 1.05, tier_3: 0.92 },
     confidenceSpreadPct: { minor: 0.22, moderate: 0.18, severe: 0.26 },
-    excessDefault: 350,
+    excessDefault: 35000,
   },
 
   fraud: {
@@ -175,9 +180,9 @@ export const ARTIFACT = {
   },
 
   policy: {
-    autoApproveMaxAmount: 1500,
+    autoApproveMaxAmount: 150000,
     autoApproveMaxFraud: 0.25,
-    seniorReviewAboveAmount: 6000,
+    seniorReviewAboveAmount: 600000,
     siuReferralFraud: 0.65,
     maxRepairToValueRatio: 0.62,
   },
