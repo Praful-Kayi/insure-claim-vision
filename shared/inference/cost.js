@@ -192,12 +192,12 @@ function rank(severity) {
   return severity === 'severe' ? 2 : severity === 'moderate' ? 1 : 0;
 }
 
-/** Human-readable cost band used on the dashboard badges. */
+/** Human-readable cost band used on the dashboard badges (INR). */
 export function costBand(total) {
   if (total <= 0) return 'none';
-  if (total < 750) return 'low';
-  if (total < 2500) return 'medium';
-  if (total < 6000) return 'high';
+  if (total < 80000) return 'low';
+  if (total < 260000) return 'medium';
+  if (total < 600000) return 'high';
   return 'very-high';
 }
 
