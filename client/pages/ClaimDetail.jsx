@@ -638,7 +638,7 @@ function DecisionTab({ claim, latest, decisions, authority, user, onRecorded }) 
           </div>
           {(action === 'approve' || action === 'override') && (
             <div className="field">
-              <label htmlFor="amount">Settlement amount (£)</label>
+              <label htmlFor="amount">Settlement amount (₹)</label>
               <input id="amount" type="number" min="0" step="1" value={amount} onChange={(e) => setAmount(e.target.value)} />
               <span className="help">
                 Model recommended {currency(recommended)}. Any difference is recorded as an override delta.
