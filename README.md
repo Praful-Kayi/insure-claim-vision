@@ -85,7 +85,7 @@ labour       = Σ (panel hours × severity multiplier) × labour rate
 refinish     = panels painted × refinish hours × rate + paint/materials
 betterment   = parts cost × betterment % (new part on an old vehicle)
 subtotal     = parts + labour + refinish + betterment
-estimate     = subtotal × (1 + VAT)          rounded to the nearest pound
+estimate     = subtotal × (1 + GST 18%)          rounded to the nearest rupee
 ```
 Every line is itemised in the dashboard, so an adjuster can challenge a single line
 instead of the whole number — the estimate is an argument, not a black box.
