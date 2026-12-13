@@ -3,8 +3,8 @@ import { api } from '../lib/api.js';
 import { Alert } from '../components/ui.jsx';
 
 const DEMO_ACCOUNTS = [
-  { email: 'adjuster@insureclaim.io', pin: '4242', label: 'Adjuster — up to £7,500' },
-  { email: 'senior@insureclaim.io', pin: '5151', label: 'Senior adjuster — up to £30,000' },
+  { email: 'adjuster@insureclaim.io', pin: '4242', label: 'Adjuster — up to ₹7,50,000' },
+  { email: 'senior@insureclaim.io', pin: '5151', label: 'Senior adjuster — up to ₹30,00,000' },
   { email: 'siu@insureclaim.io', pin: '7373', label: 'Special investigations — unlimited' },
 ];
 
@@ -55,7 +55,7 @@ export default function Login({ onDone }) {
             </div>
           </div>
           <div className="feature">
-            <span className="ico">£</span>
+            <span className="ico">₹</span>
             <div>
               <strong>Itemised repair estimate</strong>
               <span>Parts, labour hours, refinish, materials, betterment and tax — every line challengeable.</span>
