@@ -229,8 +229,8 @@ export default function NewClaim({ navigate }) {
                 <input id="location" value={form.location} onChange={set('location')} maxLength={120} placeholder="M4 motorway, Reading" />
               </div>
               <div className="field">
-                <label htmlFor="claimedAmount">Claimant’s estimate (£)</label>
-                <input id="claimedAmount" type="number" min="0" step="1" value={form.claimedAmount} onChange={set('claimedAmount')} placeholder="740" />
+                <label htmlFor="claimedAmount">Claimant’s estimate (₹)</label>
+                <input id="claimedAmount" type="number" min="0" step="1" value={form.claimedAmount} onChange={set('claimedAmount')} placeholder="62000" />
               </div>
               <div className="field">
                 <label htmlFor="repairer">Nominated repairer</label>
