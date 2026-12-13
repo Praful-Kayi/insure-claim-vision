@@ -8,6 +8,7 @@
  */
 
 import { ARTIFACT } from '../artifact.js';
+import { formatMoney } from '../money.js';
 
 const round2 = (v) => Math.round(v * 100) / 100;
 
@@ -127,6 +128,6 @@ function averageConfidence(regions) {
   return regions.reduce((a, r) => a + r.confidence, 0) / regions.length;
 }
 
-function fmt(amount, currency = 'GBP') {
-  return `${currency === 'GBP' ? '£' : ''}${Number(amount || 0).toLocaleString('en-GB', { maximumFractionDigits: 0 })}`;
+function fmt(amount, currency = 'INR') {
+  return formatMoney(amount, currency);
 }
