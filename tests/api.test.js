@@ -135,7 +135,12 @@ test('full workflow: create → assess → authority check → decision → audi
   assert.equal(a.cost.currency, 'INR', 'estimates are priced in INR');
   assert.equal(a.decision.currency, 'INR', 'decision payload carries the INR currency');
   assert.ok(a.cost.totals.total > 5000, 'rupee estimates are scaled to the INR catalogue');
-  assert.match(a.decision.rationale.join(' '), /₹/, 'recommendation text renders the rupee symbol');
+  assert.ok(a.decision.reasons.length > 0, 'recommendation carries its evidence');
+  assert.match(
+    a.decision.reasons.map((r) => r.detail).join(' '),
+    /₹/,
+    'recommendation text renders the rupee symbol',
+  );
 
   // Fraud: probability plus explanations that reconcile exactly to the log-odds.
   assert.ok(a.fraud.score >= 0 && a.fraud.score <= 1);
