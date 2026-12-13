@@ -595,7 +595,7 @@ function DecisionTab({ claim, latest, decisions, authority, user, onRecorded }) 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
-  const allowed = (authority.allowedRoles || []).includes(user.role);
+  const needsEscalation = !(authority.allowedRoles || []).includes(user.role);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -622,10 +622,12 @@ function DecisionTab({ claim, latest, decisions, authority, user, onRecorded }) 
       <Card title="Record your decision" hint={`routed to ${latest.decision.routeLabel}`}>
         <form className="stack" onSubmit={submit}>
           {error && <Alert tone="error">{error}</Alert>}
-          {!allowed && (
+          {needsEscalation && (
             <Alert tone="warn">
-              This claim needs {latest.decision.authorityRequired.replace(/_/g, ' ')} authority. Your role
-              ({user.roleLabel}) cannot sign it off — escalate or ask a senior adjuster to review.
+              This claim is routed to {latest.decision.routeLabel}, which normally needs{' '}
+              {latest.decision.authorityRequired.replace(/_/g, ' ')} authority. You can still approve, override,
+              refer or reject it — the decision is flagged as an authority override in the audit trail, and a
+              written reason is required.
             </Alert>
           )}
           <div className="field">
@@ -644,7 +646,7 @@ function DecisionTab({ claim, latest, decisions, authority, user, onRecorded }) 
             </div>
           )}
           <div className="field">
-            <label htmlFor="reason">Reason {action !== 'approve' && <span className="faint">(required)</span>}</label>
+            <label htmlFor="reason">Reason {(action !== 'approve' || needsEscalation) && <span className="faint">(required)</span>}</label>
             <textarea
               id="reason"
               rows={3}
@@ -653,7 +655,7 @@ function DecisionTab({ claim, latest, decisions, authority, user, onRecorded }) 
               placeholder="e.g. Photo shows additional scuffing on the rear quarter; added 1.5 paint hours."
             />
           </div>
-          <button className="btn primary" type="submit" disabled={busy || !allowed}>
+          <button className="btn primary" type="submit" disabled={busy}>
             {busy ? 'Recording…' : 'Record decision'}
           </button>
           <span className="help">
