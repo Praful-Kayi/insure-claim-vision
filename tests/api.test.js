@@ -130,6 +130,13 @@ test('full workflow: create → assess → authority check → decision → audi
   assert.ok(a.cost.totals.net > 0 && a.cost.totals.total > a.cost.totals.net, 'tax must be applied on top of net');
   assert.ok(a.cost.confidence.low <= a.cost.totals.total && a.cost.confidence.high >= a.cost.totals.total);
 
+  // Money is Indian rupees end-to-end: the artifact, the estimate, the recommendation text
+  // and the decision payload must all agree, and the rupee catalogue keeps totals realistic.
+  assert.equal(a.cost.currency, 'INR', 'estimates are priced in INR');
+  assert.equal(a.decision.currency, 'INR', 'decision payload carries the INR currency');
+  assert.ok(a.cost.totals.total > 5000, 'rupee estimates are scaled to the INR catalogue');
+  assert.match(a.decision.rationale.join(' '), /₹/, 'recommendation text renders the rupee symbol');
+
   // Fraud: probability plus explanations that reconcile exactly to the log-odds.
   assert.ok(a.fraud.score >= 0 && a.fraud.score <= 1);
   assert.ok(a.fraud.contributions.length >= 5);
