@@ -90,7 +90,7 @@ export function summarizeAssessment(assessment) {
     overallSeverity: assessment.damage?.overallSeverity,
     regionCount: assessment.damage?.regions?.length ?? 0,
     total: assessment.cost?.totals?.total ?? 0,
-    currency: assessment.cost?.currency || 'GBP',
+    currency: assessment.cost?.currency || 'INR',
     fraudScore: assessment.fraud?.score ?? 0,
     fraudBand: assessment.fraud?.band || 'low',
     route: assessment.decision?.route,
