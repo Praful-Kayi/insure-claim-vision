@@ -15,6 +15,7 @@
 
 import { ARTIFACT } from '../artifact.js';
 import { clamp } from './vision.js';
+import { formatMoney } from '../money.js';
 
 export const sigmoid = (x) => 1 / (1 + Math.exp(-x));
 
@@ -129,7 +130,7 @@ export function evaluateRedFlags(features, claim = {}, assessment = {}) {
 
   if (features.claimToEstimateRatio > 1.6) {
     add('inflated_amount', 'Claimed amount far above AI estimate', 'high',
-      `Claimed £${Number(claim.claimedAmount || 0).toFixed(0)} is ${(features.claimToEstimateRatio * 100).toFixed(0)}% of the assessed repair cost.`);
+      `Claimed ${formatMoney(claim.claimedAmount, assessment?.cost?.currency)} is ${(features.claimToEstimateRatio * 100).toFixed(0)}% of the assessed repair cost.`);
   }
   if (features.reportLagDays > 10) {
     add('late_report', 'Late notification', 'medium',
@@ -171,7 +172,7 @@ export function evaluateRedFlags(features, claim = {}, assessment = {}) {
     add('write_off_risk', 'Repair cost near vehicle value', 'high',
       'Estimated repair cost exceeds the configured repair-to-value threshold.');
   }
-  if (assessment && assessment.regions && assessment.regions.length === 0 && Number(claim.claimedAmount) > 500) {
+  if (assessment && assessment.regions && assessment.regions.length === 0 && Number(claim.claimedAmount) > 50000) {
     add('no_visible_damage', 'No damage detected in the photo', 'high',
       'The vision model found no damage region, but a payment is being claimed.');
   }
