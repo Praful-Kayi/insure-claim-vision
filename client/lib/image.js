@@ -57,9 +57,11 @@ function mulberry32(seed) {
   };
 }
 
+// Rear body is plum rather than red: a saturated red falls inside the YCbCr skin locus used by
+// the vehicle gate, which made rear demo photos read as a large skin blob and get rejected.
 const BODY_COLOURS = {
   front: ['#2c3f66', '#3f5b8c'],
-  rear: ['#7c2b34', '#a03f47'],
+  rear: ['#4e2648', '#7d4676'],
   side: ['#c9ccd2', '#e2e5ea'],
 };
 
